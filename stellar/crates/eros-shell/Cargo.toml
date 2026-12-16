@@ -1,0 +1,19 @@
+[package]
+name = "eros-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "What every engine module contract shares: vault client, paged state, the eros-risk host, call types."
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["alloc", "hazmat-address"] }
+eros-interfaces.workspace = true
+eros-math.workspace = true
+eros-book.workspace = true
+eros-risk.workspace = true
+bytemuck.workspace = true
+
+[lints]
+workspace = true

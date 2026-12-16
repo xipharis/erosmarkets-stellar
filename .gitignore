@@ -1,0 +1,26 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.keys.json
+secrets*
+
+# Build output, logs and evidence snapshots
+/stellar/artifacts/
+/artifacts/
+/tmp/
+target/
+node_modules/
+.next/
+*.tgz
+*.tar.gz
+
+# Local state
+__pycache__/
+*.py[cod]
+.DS_Store
+.playwright-mcp/
+.vercel/
+.claude/
+# rewritten by every Rust test run
+test_snapshots/

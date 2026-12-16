@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+rust-version = "1.91.0"
+
+# Exact pins only (`=x.y.z`), never a floating range.
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+# Math kernel: 256-bit values (ethnum) with a 512-bit fallback for full-precision mulDiv (ruint).
+ethnum = { version = "=1.5.3", default-features = false }
+ruint = { version = "=1.21.1", default-features = false }
+# Pod layouts of the stored state.
+bytemuck = { version = "=1.25.2", features = ["derive", "extern_crate_alloc", "min_const_generics"] }
+# Test-only
+proptest = "=1.12.0"
+serde_json = "=1.0.154"
+# Workspace crates
+eros-math = { path = "crates/eros-math" }
+eros-book = { path = "crates/eros-book" }
+eros-risk = { path = "crates/eros-risk" }
+eros-oracle-core = { path = "crates/eros-oracle-core" }
+eros-interfaces = { path = "crates/eros-interfaces" }
+eros-shell = { path = "crates/eros-shell" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+arithmetic_side_effects = "deny"
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+float_arithmetic = "deny"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Tests replay thousands of calls through the Soroban host; unoptimized it takes minutes.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
