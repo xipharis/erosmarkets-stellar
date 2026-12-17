@@ -1,0 +1,21 @@
+{
+  "name": "eros-oracle",
+  "private": true,
+  "type": "module",
+  "description": "Evidence snapshot, feed evaluator and the three-model panel (oracle layer 2).",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.13",
+    "typescript": "5.9.3"
+  }
+}

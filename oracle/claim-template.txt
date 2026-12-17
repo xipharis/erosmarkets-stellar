@@ -1,0 +1,7 @@
+Eros Markets market {{MARKET_ID}} (chain {{CHAIN_ID}}, oracle {{ORACLE}}).
+Question: {{QUESTION}}
+Rules: {{RULES}}
+Scheduled time T: {{TAU_UTC}} ({{TAU_UNIX}})
+Asserted outcome: {{OUTCOME}}
+Evidence: {{EVIDENCE}}, keccak256 {{EVIDENCE_HASH}}
+This assertion is true if and only if the rules above, applied to what happened, give the asserted outcome.
