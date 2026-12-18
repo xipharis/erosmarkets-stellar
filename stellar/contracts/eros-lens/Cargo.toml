@@ -1,0 +1,24 @@
+[package]
+name = "eros-lens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Read-only views and previews."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["alloc"] }
+eros-shell.workspace = true
+eros-interfaces.workspace = true
+eros-math.workspace = true
+eros-book.workspace = true
+eros-risk.workspace = true
+bytemuck.workspace = true
+
+[lints]
+workspace = true

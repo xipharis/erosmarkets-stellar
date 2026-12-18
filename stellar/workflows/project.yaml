@@ -1,0 +1,4 @@
+local-sim:
+  rpcs:
+    - chain-name: stellar-testnet
+      url: https://soroban-testnet.stellar.org

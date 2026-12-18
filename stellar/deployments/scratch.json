@@ -1,0 +1,364 @@
+{
+  "network": "testnet",
+  "roles": {
+    "governance": "GAPZ6UMRWEZ4P6XIGYVIKIHMPQBJSF2VAAQW6YK5SU2R4EXOT62LU4W4",
+    "guardian": "GACKT3PGOQQGOLZ2ON6Y37B7EZMA7LU4WJKTUUK2YHMBYZ4E43QFNEZF",
+    "treasury": "GBRUNQPNWJ7OVPVFE4FI33SWXUFSI46FCJYQTSC5WY2XKFKB2TKFNP6V",
+    "allocator": "GBUCUWTSRNVEQC33SQ7NXJYA7B7JUPKC64YSI7EZMOEKMKNITQXARJN5",
+    "monitor": "GB2QXBDBNWZ64X77PKQVIM656FCXLIZ34MEXCFONSVHQMFZ5LKGLIAPX",
+    "arbiter": "GAORECAR3P247ZP3DRY7OAO2QGRJDE3XERFXKJ4PFNDH7FLDZKXCMZ74",
+    "watchdog": "GBUTAN4W5ATNXVQKJBWGN3KNBCBU2THUDA5P6NATEZOXHOCJOBEERN3F",
+    "lp": "GDRWWJNFM7ZOTEVPE2EAZYGTNNUSYC2MEY44J3UZ57NTA6CW2JBEUJXM",
+    "maker": "GA2HT7BUQBZG6L47YFJPL3WDR7XUOWM3ZZVSP77VCPNHVGWZXOUJA77I",
+    "alice": "GDGOHEKDBDV3RKQVYMWE6H4EW477EC2NCFYW5VLVIS2VXTHLO7OWJFKE",
+    "bob": "GBT2BVHIGHXVUPEJIOAHRZZRZLEXOHE3MHQJRLKCTFAATD4765AJBC4F",
+    "keeper": "GAWEIX7A5CQNROWDFNNTYPCCIWE5DF3KUXBZE2TM2PIBNW5NDPCOX2HM",
+    "index": "GCD53Z35DMCUB247XG5BRVNG7L65KN6627S6DJZEQSPH6IA3GWYKMTRD",
+    "attestor": "GCPVGPQUZWOPRKX3BWJ3NSF3KQA5DUX6I6AXSKLMMUHZQHGCVRP5RP3X",
+    "reporter1": "GAOPHBMLRK2WHYOI5GI6LJP42FD7KSKHJ5IMXWBI4B3OH6KJ7OCXLNFF",
+    "reporter2": "GCWI33KZJ6ONUOJ42QXE5773BFQTYZBYLKSF4LUPFN5JR6PEXG3WXLOG",
+    "reporter3": "GDDPRYQULPAXZAP3EEIUGB56JDWMX5UMKFYCHGFJT6AQO33OBKXTAT6V",
+    "member1": "GAUZ4NYVTA2CXKTN7EHPJ4LBETZ6AXDEGST7AI5MOXVFI6VSDUMNAXZG",
+    "member2": "GBDMDKZHBEPERLPZOZKTKNPKRUROPWCULDPB7ZZWDH7Q4QTKD3CKW25U",
+    "member3": "GCDFD6QZUCHYTYUWIRV3VLP7TKTQRLUCIRLTCUDZW5KC6VN4YQAFOYO6",
+    "resolver1": "GBZWZWQ5Q2PC4DUO53FIRUWDS4HILXEJ7R2FLMNQUXR6CY3WMIYNKR5C",
+    "resolver2": "GDDZBWJCSJCKEJZVHNJJKGNBPIMHPBS7MYGCTK43SFWLAXWO73NCMNYL",
+    "resolver3": "GC5IP5OMUUXOJ4D5UYX5BO7T5N5HCEN4TXNN7PXKAXK7F37XCW2JTXZP"
+  },
+  "steps": {
+    "accounts": {
+      "tx": [],
+      "at": "2026-12-24T11:06:57.284Z"
+    },
+    "wasm:venue": {
+      "tx": [
+        "13062b8daf18c27cb43879b1a30cb596f6cad2855cdc4e876fb85e9f65ae8f3d"
+      ],
+      "hash": "eba76ec95ddde967a2175a845853619a64d8f8c8887381c50627cbb5d29826f0",
+      "bytes": 21909,
+      "at": "2026-12-24T11:07:00.044Z"
+    },
+    "wasm:oracle": {
+      "tx": [
+        "9eba0881005996c04df7984d3329aebfcb54c242db75424886b1ed8b34128cd6"
+      ],
+      "hash": "f39e1fca29f44a0411d8ff7548bff0efcbd1c4aa9fb29672b481e7538f563e27",
+      "bytes": 97914,
+      "at": "2026-12-24T11:07:05.082Z"
+    },
+    "wasm:vault": {
+      "tx": [
+        "a3369695a3fc5de337062d9332b69bb8b9c6493a817b2520308be575cc068399"
+      ],
+      "hash": "419ec300a53560cd6c7c9cb4983c5f5aff27772b2646c847b32b577f86f80e8a",
+      "bytes": 35914,
+      "at": "2026-12-24T11:07:05.200Z"
+    },
+    "wasm:native": {
+      "tx": [
+        "a3c93db508d7552c6757b4c0e0b112040907630a10e53413a62087278d131963"
+      ],
+      "hash": "a3af9064993ef6f6bbe2b95f442badf1ac8ed5ab9d6016a911072fb5ef80c98a",
+      "bytes": 65414,
+      "at": "2026-12-24T11:07:05.632Z"
+    },
+    "wasm:keeper": {
+      "tx": [
+        "2abfe45d0d9e2316ca405dead0af27cc8dd7e22a1421b997565fd933b88d8b9f"
+      ],
+      "hash": "bf085e1b2222c7603ce68c348623891e96bbf8754e8d065844ede0e19d5a65a3",
+      "bytes": 130585,
+      "at": "2026-12-24T11:07:11.324Z"
+    },
+    "wasm:account": {
+      "tx": [
+        "56de02d2a7cdec74e425d50d388cbaeecfc56771379022bb74359e2887cd1db6"
+      ],
+      "hash": "6978531e50ecdb3dd5798859837fbcc92beab5c7eebb2c84556f6b9009f12c6d",
+      "bytes": 106858,
+      "at": "2026-12-24T11:07:16.045Z"
+    },
+    "wasm:engine": {
+      "tx": [
+        "80b9515ce38c2a4438310b910351b221e0e6c523848b503a2104f45b5aa79533"
+      ],
+      "hash": "eb7cd47af542a64a12b94baafbc456a8c9b704d90057aeac7ff2a0a295ff75f3",
+      "bytes": 113140,
+      "at": "2026-12-24T11:07:16.256Z"
+    },
+    "wasm:trade": {
+      "tx": [
+        "60121fc907e035d70311354197e00062dcc0274593c31531cc03d1d3a2023b3a"
+      ],
+      "hash": "6fe6073318f93842a8d67b38bafbc80769457f4d7c69062d65888a2596d25082",
+      "bytes": 118704,
+      "at": "2026-12-24T11:07:21.024Z"
+    },
+    "deploy:oracle": {
+      "tx": [
+        "15949581df2bee1771eff076d453ccd20d1929e73ff78007b6e3ce6dc9efa0a0"
+      ],
+      "address": "CAMP7RGUKLV6AWPRYZWEPMZFKM4K32MNMW67YBD5JSW2GFKE5E7Z7R7C",
+      "at": "2026-12-24T11:07:25.782Z"
+    },
+    "deploy:venue": {
+      "tx": [
+        "5af93f59d6513c2e9c6ec5784ed49e16469e4bf24de95746727009843f24ae62"
+      ],
+      "address": "CDJXOZLCLDZ2B4RERBOQL4BWRJIOZTWZTPWPUJWWMSCS5BCQAQHGLLXY",
+      "at": "2026-12-24T11:07:30.485Z"
+    },
+    "deploy:vault": {
+      "tx": [
+        "0922853d1a3b2daecbfa5fe077b3a23c2f123909a4cb23a31f5e0511a709a241"
+      ],
+      "address": "CAQF2Y4XX3JEA24VQY6YL56YLXDD3MNWIFW4BNYDLRL4KCTLPFIADZT7",
+      "at": "2026-12-24T11:07:34.879Z"
+    },
+    "deploy:engine": {
+      "tx": [
+        "be02f94eb275a3a9e6db8584bb6042a8cef2501543b3a7637037b65170ebcced"
+      ],
+      "address": "CADFQ33UWWBYEHAK7NRTCSLI2K4YSMXVIGI4RQZ3QPCAB4OIQN7SIM5I",
+      "at": "2026-12-24T11:07:42.039Z"
+    },
+    "deploy:trade": {
+      "tx": [
+        "42d0bcd230d9d8a85094d16812422db339835977abec0e52f10d456b60bb7249"
+      ],
+      "address": "CDIL4IY7SJSRXO7BBCWUQPMK6RQUZ7ALLILS2WLQ5ZQQONLUD4EVQJ4V",
+      "at": "2026-12-24T11:07:45.041Z"
+    },
+    "deploy:account": {
+      "tx": [
+        "5cd47edd8acd5398ee4b4fd07e7d9d9c08857bbdec9137dd4b76a34f027661c2"
+      ],
+      "address": "CAUH4LHGIEAZD75VVMS6IEPVBCJC6DWCYSRL2CJS3X2V3Y7NWWAME4JS",
+      "at": "2026-12-24T11:07:49.711Z"
+    },
+    "deploy:keeper": {
+      "tx": [
+        "ef3532f6cadd022c9187ec4b0a6c382a326cef869b3a51b5ad4ce9fcb71ae05c"
+      ],
+      "address": "CBNGV4FANJDSIVIVDLKT5MF43C3HJWS4746PDF4M35G5WPL2PTUTSKC3",
+      "at": "2026-12-24T11:07:56.798Z"
+    },
+    "deploy:native": {
+      "tx": [
+        "194f459530cac410c5d43fc1ebb4fb2763c9c5e5f1ebc0629839b4c3c4f358c2"
+      ],
+      "address": "CAUJ4NXU4F77LM266EKF2PIXOHRR2X4BWVXE2G324LGT4U72PA6CWJMZ",
+      "at": "2026-12-24T11:08:06.850Z"
+    },
+    "vault:modules": {
+      "tx": [
+        "ece7d09c453ddd35aee50e7ec2cb0e86fa380396f995b648d69c15eb39c97f51"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:08:17.045Z"
+    },
+    "oracle:factory": {
+      "tx": [
+        "2ab8410582519f48e3bc14e278c4b855aa718b509bc7b55d09548282755c0a36"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:08:21.154Z"
+    },
+    "oracle:globals": {
+      "tx": [
+        "74f3606a34615d53b69b6eb7ce77c6dca505c09aedb03844fd32478f0213a6b8"
+      ],
+      "value": 1,
+      "at": "2026-12-24T11:08:25.239Z"
+    },
+    "oracle:limits": {
+      "tx": [
+        "5a98de69d05196057b582fdec78812c59180bdf2e28ee461401f91e38a5ff39c"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:08:31.893Z"
+    },
+    "usdc:governance": {
+      "tx": [
+        "60310c49871054f6aef064871f503f44b3c73ed30f8741b2f7dc2090299da28d"
+      ],
+      "at": "2026-12-24T11:08:35.172Z"
+    },
+    "oracle:assertion-funds": {
+      "tx": [
+        "c653ce65562f07a759464d421b22298d0e98d264e4c07f2e4634c8268a3a8f7a"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:08:41.742Z"
+    },
+    "oracle:watchdog-funds": {
+      "tx": [
+        "23241a71a539d550b18bd55850a1421694d7e5d8ecc9a59b06e45688231d9d48"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:08:46.039Z"
+    },
+    "wasm:tholos": {
+      "tx": [
+        "020a9cf65cbb3d8eb5a683cf1754c25557eaf47307c283fc1e02e4ded24a40bf"
+      ],
+      "hash": "398b2054db393c749a776adb6e82a6d5a4b573eebed187d8eba2493043fcb718",
+      "bytes": 60775,
+      "at": "2026-12-24T11:10:20.988Z"
+    },
+    "venue:tholos-60": {
+      "tx": [
+        "c21329f317de282a7988e9fa664a8e021bb8ea535c8751c5821fd3e57caf08f9"
+      ],
+      "value": "CDJTB4YL6YTE2PHXOF4RDNB6IJSYXDPSKU4Y5NPP2HMTVBLKF3JSFLMB",
+      "at": "2026-12-24T11:10:25.005Z"
+    },
+    "venue:tholos-90": {
+      "tx": [
+        "6ce882eae79ace473361590f2de89990de4805c92be9cb075b94b1a9c7a564e2"
+      ],
+      "value": "CC4JVXPX7JUJM3EONFV7YZ2DYXWWRH2X57PTKKCDESJ2WHFNZTSTWERI",
+      "at": "2026-12-24T11:10:31.706Z"
+    },
+    "venue:tholos-180": {
+      "tx": [
+        "082e149eb2102963443bbf97a0a04c5368372c6b299e8ec13bff732850411163"
+      ],
+      "value": "CAGZTJFFDWK72PFLV5ED63CZ4BCDUPXFVIDU2ON4HLTMI3WR7XKQFNWW",
+      "at": "2026-12-24T11:10:35.726Z"
+    },
+    "oracle:trust-set": {
+      "tx": [
+        "e9d9431528eae4d9c20b246ec755cecee98c4a21a44125d1a44ef57184eb91bd"
+      ],
+      "value": 1,
+      "at": "2026-12-24T11:10:39.734Z"
+    },
+    "oracle:activate-set": {
+      "tx": [
+        "660baa5fc3b79b1783861ecc51888c07cbe30a64b39a7d1343ed755eb88cf6e9"
+      ],
+      "value": null,
+      "at": "2026-12-24T11:10:46.296Z"
+    },
+    "xrf:governance": {
+      "tx": [
+        "bdac54c7017731bd8a03e46019e3315bb97a4c0fccbf74a7e0cc1390f8cd4962"
+      ],
+      "at": "2026-12-24T11:11:44.870Z"
+    },
+    "oracle:globals-2": {
+      "tx": [
+        "00c3bacbe29d6f361ab61f264b514c5e83aaf510a9364227e43b02798ee3b43f"
+      ],
+      "value": 2,
+      "at": "2026-12-24T12:27:14.966Z"
+    },
+    "wasm:lens": {
+      "tx": [
+        "8edb90bf736cfb39581cb86db5cc32fcdde1e16d3f2db70989a428079516ffff"
+      ],
+      "hash": "53ddde97c44d1f332e05e3892999852c985d7eab1565cd65352b8f9f3e08438f",
+      "bytes": 122325,
+      "at": "2026-12-24T12:58:16.142Z"
+    },
+    "deploy:lens": {
+      "tx": [
+        "f8e77515c2be2c5b64c9a00bd5379fe54ae342111749a1702597c02c2fd756bf"
+      ],
+      "address": "CA72YDO4HPGFABRV7HE6DOBEZP5NIWYMMSHUCPZ3JAWMKC5IYA3VGRPC",
+      "at": "2026-12-24T12:58:20.770Z"
+    }
+  },
+  "markets": {
+    "dummy-yes": {
+      "tx": {
+        "provider:horizon-testnet.stellar.org": "26e9088d46b1720a9f27740ddec09dc0f6e9bfa54cfb120af113208bfa2f46cc",
+        "tokens": "b9434937d9653d8186eacd4db7c0a04e17832c20f07170a73c1b166e6e7625ff",
+        "listed": "d12ae2b55e3663658bc71da32e276c9adfb0f21947f69bd2660082fa8bad5a2b",
+        "bound": "935f00a8c9b79f129c68023f6b02ecb833f97cae5fba28f65fd1bd011f4403a1",
+        "risk-profile": "748d9effc260435e2fc35e41706fad7788d61b66624e43c25add962eb0981f1b",
+        "reserve-usdc": "e201241b02f61f794dc1e41c20de26b1b097aa274286803897cd27d1ac17e9d2",
+        "reserve-deposit": "7e0863b6684f113f0a573306b0672ddf19a6004a3c44c67fbe2e6db21f443be5",
+        "reserve": "f4c874995d42355abc6b4ce3490305a40bc9447e780418b5dfc6e0c2fa084eca",
+        "activated": "4f0d9530a157f8e3a46d62741209f4330e62e7ee6a208b31cbbacc4c9e2db4a5",
+        "axis-yes": "f580845bbc2ca5051c56934d44b8f155925b23bb98e8bf89ca438e19d8fda8bb",
+        "axis-no": "aad24b3f366547ed0e465da8af989830755543f87ef414544422cfb954da4337"
+      },
+      "id": "ee03b5fc2c5eff13a636088571863464895a9c91875037d2ef76bcfb27996379",
+      "listedAt": 1798110648,
+      "tau": 1798198848,
+      "dummy": true,
+      "ledger": 6434678,
+      "question": "DUMMY A (rehearsal): is Stellar testnet ledger 6434678 on protocol 30 or higher?",
+      "rules": "YES if the ledger named in the question has protocol_version 30 or higher at horizon-testnet.stellar.org, otherwise NO. This is a DUMMY market that rehearses the software on Stellar testnet. It is not a real event and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is reported before the void deadline the market is INVALID and settles at 0.50.",
+      "yes": "CAU5PRR7HNUJGXBPWG34TAM5HAD3TBKJTNFU5R5ENUUZGF6YF4QPTMAC",
+      "no": "CB2E5ZWC4WXMA3WAKGYZSIB2UU47RGRDWW23A74ZFG2PIJ6MEYD3DMZK",
+      "indexRules": "{\"rule\":\"eros-axis-yes-v1\",\"network\":\"stellar:testnet\",\"axis\":\"CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS\",\"yes\":\"CAU5PRR7HNUJGXBPWG34TAM5HAD3TBKJTNFU5R5ENUUZGF6YF4QPTMAC\",\"collateral\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"marketId\":\"ee03b5fc2c5eff13a636088571863464895a9c91875037d2ef76bcfb27996379\",\"depthNLots\":\"500\",\"maxSpreadWad\":\"50000000000000000\"}",
+      "indexRulesHash": "2ed80afb4e18e0678368a71a1ff669d519f5cad417bcc46c5c73600f75e25d71",
+      "indexSourceId": "b4978a1fd80b9491fa304b5f50cc8c306823f1565b7264246ee13f44b40e004e"
+    },
+    "dummy-month": {
+      "tx": {
+        "provider:horizon-testnet.stellar.org": "31c28ca43d179068e21c9fe4085bab2c6cc21c9bdf76c6a52007fe33db07b139",
+        "tokens": "a44d2b25729f6bf799b08db893f57abb8a1cbe66998ba779e1827d993c5fb75e",
+        "listed": "2111d59af088ab9300b5cfb0c102034c5a37d286b97d38c5a8a86d23de025b0e",
+        "bound": "9c05597c3890c9e5f96fc23ba604c40d80c37feb45d927747b071964e31a987d",
+        "risk-profile": "e792eac48016bc603855b4542f5785cfc1e652f69537f76438bf404d4f5971fd",
+        "reserve-usdc": "ad1423aece68acb2dd4b4da3fa87c0926fd67d67222189a217c75659a51c79bc",
+        "reserve-deposit": "a9e92cf59a19faec39cbd3477f571c1892d28e8725891d403ebf8f29ee64234a",
+        "reserve": "9da36f9b5d92618b2dc27059054cab211604d73a57ad60520ff831c10d8c8efb",
+        "activated": "fcc30eff58fd14fd62a34b505ffc531eea5dc4be6475df8bd425e03e7dd9c326",
+        "axis-yes": "2d48bd1d2a2a1c2af6a3736e8abc3b298a5cb02a81c44355a3ea7644ae511a9f",
+        "axis-no": "ad6bf8daaa4c29a188fb24265a22a4c4ebb0208c768ff00e18e917e8c1c005f7"
+      },
+      "id": "2275532d5b19cda62ee98a0d595bf2c23fd30e1c2e4bbd53af516e54b72422fd",
+      "listedAt": 1798115237,
+      "tau": 1800671237,
+      "dummy": true,
+      "ledger": 6929155,
+      "question": "DUMMY D (rehearsal): will Stellar testnet ledger 6929155 be on protocol 30 or higher?",
+      "rules": "YES if the ledger named in the question has protocol_version 30 or higher at horizon-testnet.stellar.org, otherwise NO. This is a DUMMY market that rehearses the software on Stellar testnet. It is not a real event and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is reported before the void deadline the market is INVALID and settles at 0.50.",
+      "yes": "CDMYS6OX2OYON6XOXCUY54S472UCUVFSAX77JPP4AQENEWJVZOT7DGHP",
+      "no": "CAPLOS7DB4F2BBRTZMABY3WFFJXJJHDC24MQDZKUXQCEF6COSFO6PTPD",
+      "indexRules": "{\"rule\":\"eros-axis-yes-v1\",\"network\":\"stellar:testnet\",\"axis\":\"CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS\",\"yes\":\"CDMYS6OX2OYON6XOXCUY54S472UCUVFSAX77JPP4AQENEWJVZOT7DGHP\",\"collateral\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"marketId\":\"2275532d5b19cda62ee98a0d595bf2c23fd30e1c2e4bbd53af516e54b72422fd\",\"depthNLots\":\"500\",\"maxSpreadWad\":\"50000000000000000\"}",
+      "indexRulesHash": "91480176fc521b334511e79e9cc0d4c1af60e544f7af0217ecbc4b0dc977314d",
+      "indexSourceId": "c6332c8126b6821f24baf3b815b1e102d17231fa6a6664be7604d524ee2c6db1"
+    }
+  },
+  "replaced": [
+    {
+      "contract": "lens",
+      "address": "CAUEMO7EM4WOJ62P62SDCKPRPHGMIO5N7JX7WHAU3FBLL4QJTRYGC74K",
+      "hash": "bbd8fa0da090fd5b281a3d338e1a69e1c9be7debc9474c33e9aa88a235f40ff3"
+    },
+    {
+      "contract": "lens",
+      "address": "CDFCLCCBC3CSMS72ELHM5MZ3YXDWYC4F6HR6SW2EGPNHQSBEJSRXMNSO",
+      "hash": "25446d2eadfbb735280be9367bb6958ac5075f8b8583db9461065f743347e9ed"
+    },
+    {
+      "contract": "lens",
+      "address": "CBDEC76PXHIHNOT2DQLVEYHHM3XVW2UZ26WRCUJRUAVYENMNFC2RFC7W",
+      "hash": "38df2c5b411a8ef7bcfddcea48d7a68ec70a67e7fce54986946d6c1df9d602aa"
+    },
+    {
+      "contract": "lens",
+      "address": "CAUQZFOZY54HLDDASQYHNRPOBYGPW23XWG3Q6ZIQUA63AXUZL4S4J4C3",
+      "hash": "cc758818d29c3788b301f30d2815aa61b2181f872c27282c818e65cbe7497bca"
+    },
+    {
+      "market": "dummy-long",
+      "why": "ended after the longest allowed listing; only its tokens were created",
+      "tx": {
+        "provider:horizon-testnet.stellar.org": "524fca3c22b3d4b7e3e7dd3ba418bb7e9a0de8f8b0a737ee5e1256c6963da6b0",
+        "tokens": "e861708dd73d2b3df61a56cf98b8f803f28ecb6ce390a6709dd57b6ab7dbeeee"
+      }
+    },
+    {
+      "contract": "lens",
+      "address": "CD7IGIQBS62CSGMNMDW4EK6XVOB4DDL3MADRNUPM6YORX6I4IX25HXIN",
+      "hash": "e61980a489d251313dae0e0a7da332ab6049978779568938f9c7b9b435c821e5"
+    }
+  ]
+}

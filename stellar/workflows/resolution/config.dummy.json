@@ -1,0 +1,7 @@
+{
+  "receiver": "CBW3AQSEI74LKEZDKHSWW5CRMU63PUHIX7SJ6WHGUJ6QOHD5NI5G7GC4",
+  "network": "stellar-testnet",
+  "simulation": true,
+  "httpTimeout": "8s",
+  "authSecrets": []
+}

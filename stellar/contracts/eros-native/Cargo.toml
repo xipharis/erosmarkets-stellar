@@ -1,0 +1,24 @@
+[package]
+name = "eros-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["alloc"] }
+eros-interfaces.workspace = true
+eros-book.workspace = true
+eros-math.workspace = true
+bytemuck.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+soroban-sdk = { workspace = true, features = ["testutils"] }
+
+[lints]
+workspace = true

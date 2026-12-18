@@ -1,0 +1,7 @@
+local-sim:
+  user-workflow:
+    workflow-name: "eros-dummy"
+  workflow-artifacts:
+    workflow-path: "./stellar.ts"
+    config-path: "./config.dummy.json"
+    secrets-path: "./secrets.dummy.yaml"
