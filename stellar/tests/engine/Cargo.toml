@@ -1,0 +1,28 @@
+[package]
+name = "eros-engine-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Engine workflows on the Soroban test host: natively, or on built Wasm with EROS_TEST_WASM."
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils", "alloc", "hazmat-address"] }
+eros-shell.workspace = true
+eros-interfaces.workspace = true
+eros-math.workspace = true
+eros-book.workspace = true
+eros-risk.workspace = true
+eros-vault = { path = "../../contracts/eros-vault" }
+eros-engine = { path = "../../contracts/eros-engine" }
+eros-trade = { path = "../../contracts/eros-trade" }
+eros-account = { path = "../../contracts/eros-account" }
+eros-keeper = { path = "../../contracts/eros-keeper" }
+eros-lens = { path = "../../contracts/eros-lens" }
+bytemuck.workspace = true
+serde_json.workspace = true
+ed25519-dalek = "=2.2.0"
