@@ -1,0 +1,29 @@
+{
+  "name": "@eros/stellar-clients",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "gen": "bash ../scripts/gen_clients.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
