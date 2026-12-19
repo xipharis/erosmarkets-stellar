@@ -1,0 +1,95 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "contracts": {
+    "vault": {
+      "address": "CDQGAFZDFV4IWZ4NLOA3FE2NRYCE3MTOO7EZVC2VYORM7OKV2CLAS5N4",
+      "wasm": "419ec300a53560cd6c7c9cb4983c5f5aff27772b2646c847b32b577f86f80e8a"
+    },
+    "engine": {
+      "address": "CBG6E75B3WGCK4ZIYS365G27SK4KF43OHPWD5NGKVL7J37NSYHCNINMF",
+      "wasm": "eb7cd47af542a64a12b94baafbc456a8c9b704d90057aeac7ff2a0a295ff75f3"
+    },
+    "trade": {
+      "address": "CDEIHNWZNCJRNTE5MKWUARXQEQSB2WST5DXP7Q5BTWECLYDGRS3VDJIK",
+      "wasm": "6fe6073318f93842a8d67b38bafbc80769457f4d7c69062d65888a2596d25082"
+    },
+    "account": {
+      "address": "CBITESAYZKXRRADXTR2XKID6UMDGIFYJ3S3OSD4NN7F3SM5J3DP2AWOX",
+      "wasm": "6978531e50ecdb3dd5798859837fbcc92beab5c7eebb2c84556f6b9009f12c6d"
+    },
+    "keeper": {
+      "address": "CA4ECQJUFYMAOPLUHIPTJXOLMLUJSOANEOXLIJBQSQDPCXQBYRWYP454",
+      "wasm": "bf085e1b2222c7603ce68c348623891e96bbf8754e8d065844ede0e19d5a65a3"
+    },
+    "lens": {
+      "address": "CC6KCP2E6KGX5NDCW6XN5T7TRSOUCMHIFGCNFYMKTUCMFFUAERW5UEJ2",
+      "wasm": "53ddde97c44d1f332e05e3892999852c985d7eab1565cd65352b8f9f3e08438f"
+    },
+    "oracle": {
+      "address": "CBW3AQSEI74LKEZDKHSWW5CRMU63PUHIX7SJ6WHGUJ6QOHD5NI5G7GC4",
+      "wasm": "f39e1fca29f44a0411d8ff7548bff0efcbd1c4aa9fb29672b481e7538f563e27"
+    },
+    "venue": {
+      "address": "CCNV26WZG6PZ6QXCUUQBAQ3CRZLA5IM6LLN3YPTHMHG7OCIMFFEIQJQB",
+      "wasm": "eba76ec95ddde967a2175a845853619a64d8f8c8887381c50627cbb5d29826f0"
+    },
+    "native": {
+      "address": "CDS32JRHGTWALZFYSFVKEUMCEZHBQXTV32Y5ALM4KZFLKJHALFA7AXNA",
+      "wasm": "a3af9064993ef6f6bbe2b95f442badf1ac8ed5ab9d6016a911072fb5ef80c98a"
+    }
+  },
+  "axis": "CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS",
+  "collateral": {
+    "address": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "symbol": "USDC",
+    "decimals": 6
+  },
+  "markets": [
+    {
+      "slug": "dummy-yes",
+      "id": "70b329947ead4509fc873fd9b9b4b574eed646e7b7312f6e6bac7647a3b2882d",
+      "title": "DUMMY A (rehearsal): is Stellar testnet ledger 6434743 on protocol 30 or higher?",
+      "short": "Dummy A",
+      "category": "Rehearsal",
+      "dummy": true,
+      "tau": 1798199177,
+      "listedAt": 1798110994,
+      "voidSecs": 178200,
+      "listingHash": "4e5da99d4e09ac36066bd7b0712a87a6ae03cae7da9931418d4a2b1018caec51",
+      "yes": "CCSC7FSKLAYWVQIPHLYKLXVWKGCKWYHEBNX23M4CVLVMQCKG32RX67TI",
+      "no": "CCB5IBWAZX22PKQRYSLHEN7BNCOWM7MJPU22B2BWSVZYY3YHCQFBHAHO",
+      "depthNLots": "500"
+    },
+    {
+      "slug": "dummy-no",
+      "id": "612f2e783bdf156c3bc1f0d463bdb863c53032c6657b0448cec62a9b2b58aaf3",
+      "title": "DUMMY B (rehearsal): is Stellar testnet ledger 6434756 on protocol 99 or higher?",
+      "short": "Dummy B",
+      "category": "Rehearsal",
+      "dummy": true,
+      "tau": 1798199240,
+      "listedAt": 1798111054,
+      "voidSecs": 178200,
+      "listingHash": "91066af4f25c7518f74517a84a24c23b0e13b62766f289f7c7dbaab7c40d5082",
+      "yes": "CCHZBI4DNLHXVB7P65YBDGK4IL2OBNOFRU3A2CENV4NZFZ462ST43GFC",
+      "no": "CCMTCRYLXM5QHVK6AOFSD3X7I62FJ7L5WRDGQYCOWOAHMSMS6O25UBRU",
+      "depthNLots": "500"
+    },
+    {
+      "slug": "dummy-void",
+      "id": "8dc82970df40beceeb0cc9b641ab1ecb1b6eb0e720e7ad968c88da1dc735fb56",
+      "title": "DUMMY C (rehearsal): an unanswerable question, left without a result on purpose.",
+      "short": "Dummy C",
+      "category": "Rehearsal",
+      "dummy": true,
+      "tau": 1798199295,
+      "listedAt": 1798111109,
+      "voidSecs": 92400,
+      "listingHash": "8d2ead47dfacf70188a9a807486a6bf6d1d402bc51f64d076259b213a26be8e7",
+      "yes": "CD2AVGXHFP7YOOHL774ADODKNNX3SNI342P4VFUD3YFACA5GJYX2GYHM",
+      "no": "CABDDRKKGBOPJBNKA5OSHUKAFYN2XLOHB5TQLNZLDW7BTWGJV4AUGQ5G",
+      "depthNLots": "500"
+    }
+  ]
+}

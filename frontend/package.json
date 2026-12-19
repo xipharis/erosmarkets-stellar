@@ -1,0 +1,49 @@
+{
+  "name": "eros-markets-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "sync:clients": "node scripts/sync-stellar-clients.mjs",
+    "predev": "npm run -s sync:clients",
+    "dev": "next dev -p 3100",
+    "prebuild": "npm run -s sync:clients",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "npm run -s sync:clients && tsc --noEmit",
+    "test": "tsx --test 'tests/*.test.mjs' 'tests/*.test.ts'",
+    "test:live": "tsx --tsconfig tests/live/tsconfig.json --test tests/live/*.test.ts"
+  },
+  "dependencies": {
+    "@creit-tech/stellar-wallets-kit": "npm:@jsr/creit-tech__stellar-wallets-kit@2.8.0",
+    "@eros/stellar-clients": "file:../stellar/clients",
+    "@noble/hashes": "2.5.1",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@tanstack/react-query": "5.104.1",
+    "geist": "1.7.2",
+    "gsap": "3.15.1",
+    "katex": "0.19.0",
+    "lucide-react": "^1.52.0",
+    "next": "16.3.8",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "22.10.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@hot-wallet/sdk": "npm:htm@3.1.1",
+    "@reown/appkit": "npm:htm@3.1.1",
+    "@walletconnect/sign-client": "npm:htm@3.1.1",
+    "@walletconnect/types": "npm:htm@3.1.1",
+    "@trezor/connect-web": "npm:htm@3.1.1"
+  }
+}
