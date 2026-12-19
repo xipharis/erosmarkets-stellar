@@ -15,7 +15,8 @@
   "scripts": {
     "gen": "bash ../scripts/gen_clients.sh",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "deploy": "tsx ops/deploy.ts"
   },
   "dependencies": {
     "@noble/hashes": "2.5.1",

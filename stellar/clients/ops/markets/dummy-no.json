@@ -1,0 +1,50 @@
+{
+ "slug": "dummy-no",
+ "short": "Dummy B",
+ "category": "Rehearsal",
+ "dummy": true,
+ "question": "DUMMY B (rehearsal): is Stellar testnet ledger {ledger} on protocol 99 or higher?",
+ "rules": "YES if the ledger named in the question has protocol_version 99 or higher at horizon-testnet.stellar.org, otherwise NO. This is a DUMMY market that rehearses the software on Stellar testnet. It is not a real event and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is reported before the void deadline the market is INVALID and settles at 0.50.",
+ "feed": {
+  "urlTemplate": "https://horizon-testnet.stellar.org/ledgers/{id}",
+  "finalPath": "sequence",
+  "valuePath": "protocol_version",
+  "op": 3,
+  "target": "99",
+  "bufferSecs": 60,
+  "l1TimeoutSecs": 3600
+ },
+ "evidenceHosts": [
+  "horizon-testnet.stellar.org"
+ ],
+ "ai": {
+  "models": [
+   "aicredits:anthropic/claude-sonnet-5.5@2026-10-04",
+   "google:gemini-3.8-flash@2026-10-03",
+   "groq:openai/gpt-oss-120b@2026-10-03"
+  ],
+  "category": "sports",
+  "highConfBps": 9100
+ },
+ "venue": {
+  "minBond": 55600000,
+  "bondBps": 1112,
+  "livenessL1": 60,
+  "livenessAuto": 90,
+  "livenessReviewed": 180
+ },
+ "l2DeadlineSecs": 600,
+ "oiCapLots": 500000,
+ "engine": {
+  "deploymentCapX": 5,
+  "depthNLots": 500,
+  "maxSpreadWad": "50000000000000000",
+  "bootstrapBandWad": "50000000000000000",
+  "minOrderLots": 1,
+  "maxOrderLots": 4294967295,
+  "maxLiqLots": 10000000,
+  "maxTraders": 1024
+ },
+ "issuanceCapAtoms": "1000000000000",
+ "reserveUsdc": 300
+}
