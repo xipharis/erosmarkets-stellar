@@ -1,0 +1,93 @@
+.figure {
+  width: 108%;
+  margin: 0 -4%;
+  container-type: inline-size;
+  user-select: none;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 2.5cqw;
+  perspective: 160cqw;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  outline: none;
+}
+
+.stage:active { cursor: grabbing; }
+.defs, .deck, .flip, .long, .short { position: absolute; inset: 0; }
+.stage > * { pointer-events: none; }
+.deck { transform-style: preserve-3d; }
+
+.sheet {
+  position: absolute;
+  width: 77.778%;
+  left: 11.111%;
+  top: 25.556%;
+  aspect-ratio: 560 / 264;
+  transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--angle)) scale(var(--scale));
+  transition: transform var(--motion-glide), opacity var(--motion-fade);
+}
+
+svg.sheet {
+  filter: drop-shadow(0 .8cqw 1cqw #0009);
+}
+
+.stage:focus-visible .sheet:last-child {
+  outline: 2px solid var(--color-signal-text);
+  outline-offset: 5px;
+  border-radius: 2cqw;
+}
+
+.flip {
+  transform-style: preserve-3d;
+  transition: transform var(--motion-glide);
+}
+
+.flip[data-side="short"] { transform: rotateX(180deg); }
+
+.long, .short {
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  font-size: 19px;
+  letter-spacing: -.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.long { color: #0c0c0b; }
+.short { color: #f5f4ef; transform: rotateX(180deg); }
+.priceLabel { font-size: 17px; letter-spacing: .7px; }
+.amount { font-size: 62px; font-weight: 660; letter-spacing: -4px; }
+.amount tspan { font-size: 35px; letter-spacing: -2px; }
+.multiple { font-size: 80px; font-weight: 720; letter-spacing: -6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .amount, .multiple { animation: settle var(--motion-glide); }
+}
+
+@keyframes settle {
+  from { opacity: .45; transform: translateY(9px); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stage:hover .sheet {
+    transform: translate3d(calc(var(--dx) + .45cqw * var(--fan)), calc(var(--dy) - .8cqw * var(--fan)), 0)
+      rotate(calc(var(--angle) + 1.1deg * var(--fan))) scale(var(--scale));
+  }
+}
+
+@media (width < 48rem) {
+  .figure { max-width: 34rem; margin: 1.5rem max(-4%, 50% - 17rem) 0; }
+}
+
+@container (width < 480px) {
+  .long, .short { font-size: 22px; letter-spacing: -1.1px; }
+  .priceLabel { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .flip { transition: none; }
+}

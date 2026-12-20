@@ -1,0 +1,166 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4%;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.visual { position: relative; min-width: 0; }
+
+.scene {
+  transform: translate(var(--oracle-x, 0px), var(--oracle-y, 0px)) rotate(var(--oracle-turn, 0deg));
+  transition: transform var(--motion-glide);
+}
+.illustration { display: block; width: 100%; max-height: 42.5rem; overflow: visible; }
+.stack { animation: stack-drift 16s ease-in-out infinite; transform-origin: 50% 50%; }
+.spine { fill: none; stroke: var(--color-fg-4); stroke-width: 0.7; stroke-dasharray: 2 6; opacity: 0.35; }
+.plane {
+  cursor: pointer;
+  transition: transform var(--motion-glide), opacity var(--motion-fade);
+}
+
+@media (hover: hover) {
+  .root:has(.plane:hover, .layer:hover) .plane[data-active="false"] { opacity: .46; }
+}
+
+/* Scroll along the stack's diagonal without overriding the active layer's lift. */
+.plane[data-layer="0"] { translate: calc(8px * var(--layer-inset, 0)) calc(34px * var(--layer-inset, 0)); }
+.plane[data-layer="2"] { translate: calc(-8px * var(--layer-inset, 0)) calc(-34px * var(--layer-inset, 0)); }
+.plane[data-active="true"] { transform: translateY(-7px); }
+.float { animation: plane-float 7.5s ease-in-out var(--float-delay) infinite; }
+.surface { fill: var(--color-panel); fill-opacity: 0.16; stroke: var(--color-fg-3); stroke-opacity: 0.4; stroke-width: 0.8; transition: stroke 500ms ease, stroke-opacity 500ms ease, fill 180ms ease; }
+.plane[data-active="true"] .surface { stroke: var(--color-signal-text); stroke-opacity: 0.9; }
+.corners { fill: none; stroke: var(--color-fg-3); stroke-width: 1.2; transition: stroke 400ms ease; }
+.plane[data-active="true"] .corners { stroke: var(--color-signal); }
+.planeLabel { fill: var(--color-fg-3); font-size: 8px; letter-spacing: 0.12em; }
+.dataRow { fill: var(--color-fg); animation: data-breathe 4.8s ease-in-out var(--row-delay) infinite; }
+.scan { animation: scan 6s ease-in-out infinite; }
+.network { fill: none; stroke: var(--color-fg-3); stroke-width: 1; }
+.networkInner { fill: none; stroke: var(--color-fg-3); stroke-width: 0.7; stroke-dasharray: 2 5; opacity: 0.5; }
+.modelNode { fill: var(--color-fg); }
+.nodeRing { fill: none; stroke: var(--color-signal); stroke-width: 0.8; animation: node-breathe 5.1s ease-in-out var(--node-delay) infinite; }
+.consensus { fill: var(--color-signal); }
+.orbitOuter { fill: none; stroke: var(--color-fg-4); stroke-opacity: 0.45; stroke-width: 0.6; stroke-dasharray: 1 7; }
+.orbitTrack { fill: none; stroke: var(--color-fg-3); stroke-width: 0.8; stroke-opacity: 0.6; }
+.orbit { transform-origin: 150px 95px; animation: orbit 16s linear infinite; }
+.crosshair { fill: none; stroke: var(--color-fg); stroke-width: 1.5; }
+
+.controls {
+  position: absolute;
+  bottom: 2%;
+  right: 3%;
+  display: flex;
+  gap: 4px;
+  z-index: 4;
+}
+
+.controls button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  background: var(--color-ground);
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  color: var(--color-fg-2);
+}
+
+.controls button:hover {
+  color: var(--color-fg);
+  border-color: var(--color-line-strong);
+  background: var(--color-hover);
+}
+
+.layers { border-top: 1px solid var(--color-line-strong); }
+.layer { border-bottom: 1px solid var(--color-line-strong); }
+
+.heading {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 1.25rem;
+  padding-block: 1.35rem;
+  font-weight: 500;
+  font-size: clamp(1.1rem, 2vw, 1.45rem);
+  letter-spacing: -.04em;
+  color: var(--color-fg-2);
+  text-align: left;
+}
+
+.heading svg {
+  margin-left: auto;
+  color: var(--color-fg-3);
+  transition: transform var(--motion-reveal), color var(--motion-fade);
+}
+
+.number {
+  width: 1.5rem;
+  font-size: .875rem;
+  letter-spacing: .03em;
+  color: var(--color-fg-3);
+}
+
+.heading:hover, .heading[aria-expanded="true"] { color: var(--color-fg); }
+.heading[aria-expanded="true"] { cursor: default; }
+.heading[aria-expanded="true"] svg { transform: rotate(180deg); }
+.heading[aria-expanded="true"] :is(svg, .number),
+.heading:hover :is(svg, .number) { color: var(--color-signal-text); }
+
+.details {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows var(--motion-reveal), opacity 240ms ease;
+}
+
+.details[inert] { grid-template-rows: 0fr; opacity: 0; }
+
+.panel {
+  min-height: 0;
+  overflow: hidden;
+  margin-left: 2.75rem;
+  max-width: 54ch;
+  font-size: .875rem;
+  line-height: 1.7;
+  color: var(--color-fg-2);
+}
+
+.panel p { margin-bottom: 1.5rem; text-wrap: pretty; }
+
+@keyframes stack-drift { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes plane-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes data-breathe { 0%, 100% { opacity: 0.3; } 45%, 60% { opacity: 0.85; } }
+@keyframes scan { 0%, 12% { transform: translateY(0); opacity: 0; } 22% { opacity: 1; } 78% { opacity: 1; } 92%, 100% { transform: translateY(118px); opacity: 0; } }
+@keyframes node-breathe { 0%, 100% { opacity: 0.1; } 35%, 55% { opacity: 0.7; } }
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+.root[data-motion="off"] .stack,
+.root[data-motion="off"] .float,
+.root[data-motion="off"] .dataRow,
+.root[data-motion="off"] .scan,
+.root[data-motion="off"] .nodeRing,
+.root[data-motion="off"] .orbit { animation-play-state: paused; }
+.root[data-reduced="true"] .scan { display: none; }
+
+@media (width < 56rem) {
+  .root { grid-template-columns: 1fr; gap: 1.5rem; }
+  .visual { width: 100%; max-width: 28rem; margin-inline: auto; }
+  .panel { max-width: none; }
+}
+
+@media (width < 36rem) {
+  .planeLabel { font-size: 12px; }
+  .controls { right: 0; bottom: 0; }
+  .heading { padding-block: 1rem; gap: .6rem; }
+  .panel { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack, .float, .dataRow, .scan, .nodeRing, .orbit { animation: none; }
+  .scene, .plane[data-active="true"] { transform: none; }
+  .plane, .scene, .details, .heading svg { transition: none; }
+  .scan { display: none; }
+  .dataRow { opacity: 0.6; }
+  .nodeRing { opacity: 0.4; }
+}

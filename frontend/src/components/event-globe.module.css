@@ -1,0 +1,83 @@
+.globe {
+  width: 110%;
+  margin-inline: -5%;
+}
+
+.scene {
+  position: relative;
+  aspect-ratio: 696 / 568;
+}
+
+.scene > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene canvas {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  pointer-events: auto;
+  border-radius: 45%;
+}
+
+/* Keep the focus cue on the globe's readout, clear of the animated routes. */
+.scene canvas:focus {
+  outline: none;
+}
+
+.scene:has(canvas:focus-visible) + .controls output::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  border-bottom: 2px solid var(--color-signal);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px 5% 0;
+  min-height: 46px;
+  color: var(--color-fg-3);
+  font-size: .75rem;
+}
+
+.controls output {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 .8rem;
+  margin-right: auto;
+}
+
+.controls b { color: var(--color-signal-text); }
+.controls button {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-ground);
+  color: var(--color-fg-2);
+}
+
+.controls button:hover {
+  color: var(--color-fg);
+  border-color: var(--color-line-strong);
+  background: var(--color-hover);
+}
+
+@media (width < 64rem) {
+  .controls { font-size: .6875rem; }
+}
+
+@media (width < 48rem) {
+  .globe { width: 100%; max-width: 28rem; margin-inline: auto; }
+  .controls { margin: 4px 0 0; }
+}
