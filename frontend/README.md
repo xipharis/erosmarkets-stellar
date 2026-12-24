@@ -1,0 +1,16 @@
+# Web app
+
+Next.js app for Eros Markets on Stellar testnet. `../demo.sh` installs, builds and starts it.
+
+```sh
+npm ci && npm run dev     # http://localhost:3100
+npm test                  # unit tests, offline
+npm run test:live         # trades on testnet with a throwaway account; EROS_MARKET=<slug> picks the market
+```
+
+- **Contracts and markets** come from `src/config/public-manifest.json`, written by `../stellar/clients/ops/manifest.ts`. Before the first signature the app compares each contract's code hash on chain with that file.
+- **Wallets** connect through Stellar Wallets Kit. The built-in test wallet keeps an unencrypted throwaway key in the browser and signs only for testnet.
+- **Reads** go straight to Stellar RPC, so history reaches back about seven days, the RPC's retention. An optional GraphQL indexer extends it.
+- **Settings** are in `.env.example`; all are optional.
+
+`DESIGN.md` describes the visual system.
