@@ -30,15 +30,18 @@ export async function cycle(m: Market) {
     return txs.length ? txs : null
   })
   await attempt('spot', () => quoteSpot(m))
-  await attempt('perp', () => quotePerp(m))
+  // From the final-day floor until its sweep the perp takes no orders, so there is no book to sample. Skipping both leaves
+  // the shared accounts free for the markets that do trade.
+  const book = !((await read(lens.market_risk(id))).pending_work & 1)
+  if (book) await attempt('perp', () => quotePerp(m))
   const sample = async () => (await send('keeper', () => as('account', 'keeper').sample_perp(id))).hash
-  await attempt('capture', sample)
+  if (book) await attempt('capture', sample)
   await attempt('index', async () => {
     // The price must be observed on a later ledger than the sample.
-    for (const since = (await ledger()).time; (await ledger()).time <= since;) await sleep(1000)
+    if (book) for (const since = (await ledger()).time; (await ledger()).time <= since;) await sleep(1000)
     return publish(m)
   })
-  await attempt('seal', sample)
+  if (book) await attempt('seal', sample)
 
   const risk = await read(lens.market_risk(id))
   if (risk.pricing_mode === 0) {

@@ -6,12 +6,14 @@ import { ATOMS, USDC_CONTRACT } from '../../src/network.ts'
 import { approve, axisOrders, axisReprice, axisSend, tokenRead } from '../axis.ts'
 import { buyUsdc, server, usdcAtoms } from '../chain.ts'
 import { addr, as, k, ledger, type Market, send } from '../context.ts'
+import { fairFrom, levelClaims, perpMidFrom, stockPlan } from '../quote-rules.ts'
 
-const CLAIMS = 50n, PERP_USDC = 60n, LEVEL_LOTS = 20_000n, OFFSETS = [10, 20], OPEN_TICK = 500, UNITS_PER_CLAIM = 1_000_000n
+const CLAIMS = 50n, PERP_USDC = 60n, OFFSETS = [10, 20]
+const levelLots = (m: Market) => levelClaims(m.dummy) * 1000n
 // A move of more than 100 ticks in five minutes stops new risk until a person lifts it. Our own quotes must not cause that.
 const MAX_STEP = 6
 // The contract lets one batch examine six resting orders in total: three per side.
-const PERP_LOTS = 50_000n, PERP_HALF = 10, FOLLOW = 3
+const PERP_LOTS = 50_000n, PERP_HALF = 10, FOLLOW = 2
 const me = () => addr('maker')
 const spotMid = new Map<string, number>()
 const quoted = new Map<string, { epoch: bigint; mid: number; lots: bigint }>()
@@ -37,11 +39,12 @@ export async function prepare(m: Market) {
   return did
 }
 
-/** Mid price from inventory: every five claims of YES sold (net) move it up one tick. */
+/** Mid price from inventory: every five claims of YES sold (net), as tokens or as a perp long, move it up one tick. */
 export async function fairTick(m: Market) {
   if (m.rehearsalMid) return m.rehearsalMid
-  const [yes, no] = await Promise.all([tokenRead(me(), m.yes.outcome, 'balance', me()), tokenRead(me(), m.no.outcome, 'balance', me())])
-  return Math.min(950, Math.max(50, OPEN_TICK + Number((no - yes) / (5n * UNITS_PER_CLAIM))))
+  const [yes, no, trader] = await Promise.all([tokenRead(me(), m.yes.outcome, 'balance', me()), tokenRead(me(), m.no.outcome, 'balance', me()), traderId(m)])
+  const position = trader ? (await read(as('lens', 'maker').account_risk({ market_id: m.id, trader }))).position_lots : 0n
+  return fairFrom(yes, no, position)
 }
 
 async function indexTick(m: Market) {
@@ -49,7 +52,7 @@ async function indexTick(m: Market) {
   return risk.index_available ? Number((risk.index_wad + 5n * 10n ** 14n) / 10n ** 15n) : null
 }
 
-async function quoteAxis(pair: AxisPair, mid: number, now: bigint) {
+async function quoteAxis(pair: AxisPair, mid: number, now: bigint, level: bigint) {
   const mine = await axisOrders(pair, me()), txs: string[] = []
   const want = [true, false].flatMap((buy) => OFFSETS.map((d) => ({ buy, tick: buy ? mid - d : mid + d })))
   const live = (buy: boolean) => mine.filter((o) => (o.selling === pair.collateral) === buy)
@@ -60,11 +63,11 @@ async function quoteAxis(pair: AxisPair, mid: number, now: bigint) {
       const o = have[i], cost = BigInt(w.tick) * pair.scale
       if (!o) {
         const nonce = BigInt(Date.now()) * 1000n + BigInt(txs.length)
-        txs.push((await axisSend(k.maker, axisTrade(pair, { trader: me(), buy, kind: 'limit', lots: LEVEL_LOTS, tick: w.tick, now, nonce }))).hash)
+        txs.push((await axisSend(k.maker, axisTrade(pair, { trader: me(), buy, kind: 'limit', lots: level, tick: w.tick, now, nonce }))).hash)
         continue
       }
-      const full = buy ? LEVEL_LOTS * cost : LEVEL_LOTS * 1000n, price = buy ? (10n ** 21n + cost - 1n) / cost : cost * 10n ** 15n
-      if (o.price !== price || o.amount * 2n < full) moves.push({ id: o.id, buy, tick: w.tick, lots: LEVEL_LOTS })
+      const full = buy ? level * cost : level * 1000n, price = buy ? (10n ** 21n + cost - 1n) / cost : cost * 10n ** 15n
+      if (o.price !== price || o.amount * 2n < full) moves.push({ id: o.id, buy, tick: w.tick, lots: level })
     }
   }
   if (moves.length) txs.push((await axisSend(k.maker, axisReprice(pair, me(), moves))).hash)
@@ -84,11 +87,12 @@ async function clearDead(m: Market) {
   return txs
 }
 
-/** Keep one bid and one ask around the index price. Old quotes are replaced in one transaction, so the book is never empty. */
+/** Keep one bid and one ask around the maker's price. Old quotes are replaced in one transaction, so the book is never empty. */
 export async function quotePerp(m: Market) {
   const lens = as('lens', 'maker'), id = { market_id: m.id }
-  const [mid, risk, state, trader] = await Promise.all([indexTick(m), read(lens.market_risk(id)), read(lens.market_state(id)), traderId(m)])
-  if (mid === null || !trader || state.work !== 0) return null
+  const [index, risk, state, trader] = await Promise.all([indexTick(m), read(lens.market_risk(id)), read(lens.market_state(id)), traderId(m)])
+  if (index === null || !trader || state.work !== 0) return null
+  const mid = perpMidFrom(spotMid.get(m.hex), index)
   const last = quoted.get(m.hex)
   const own = (await read(lens.open_orders({ ...id, trader }))).filter((o) => o.current)
   const lots = (buy: boolean) => own.reduce((n, o) => n + (o.is_buy === buy ? o.lots : 0n), 0n), target = last?.lots ?? PERP_LOTS
@@ -108,12 +112,12 @@ export async function quotePerp(m: Market) {
 
 /** The two selling levels must be covered in full, or AXIS refuses every new price. Buy USDC and mint sets when short. */
 async function restock(m: Market) {
-  const need = LEVEL_LOTS * 1000n * BigInt(OFFSETS.length), txs: string[] = []
+  const txs: string[] = []
   const [yes, no, usdc] = await Promise.all([tokenRead(me(), m.yes.outcome, 'balance', me()), tokenRead(me(), m.no.outcome, 'balance', me()), usdcAtoms(me())])
-  const short = yes < need || no < need
-  if (usdc < (short ? CLAIMS + 50n : 50n) * ATOMS) txs.push((await buyUsdc(k.maker, '200', '9000')).hash)
+  const { mint, buy } = stockPlan(levelClaims(m.dummy), yes, no, usdc)
+  if (buy) txs.push((await buyUsdc(k.maker, String(buy), '9000')).hash)
   // Equal amounts of both tokens, so the price set by inventory does not move.
-  if (short) txs.push((await send('maker', () => as('native', 'maker').split({ market_id: m.id, owner: me(), receiver: me(), atoms: CLAIMS * ATOMS }))).hash)
+  if (mint) txs.push((await send('maker', () => as('native', 'maker').split({ market_id: m.id, owner: me(), receiver: me(), atoms: mint * ATOMS }))).hash)
   return txs
 }
 
@@ -125,7 +129,7 @@ export async function quoteSpot(m: Market) {
   // After a restart, continue from the current index instead of jumping to our own view.
   const last = spotMid.get(m.hex) ?? (await indexTick(m)) ?? fair
   const mid = last + Math.max(-MAX_STEP, Math.min(MAX_STEP, fair - last))
-  const yes = await quoteAxis(m.yes, mid, now), no = await quoteAxis(m.no, 1000 - mid, now)
+  const yes = await quoteAxis(m.yes, mid, now, levelLots(m)), no = await quoteAxis(m.no, 1000 - mid, now, levelLots(m))
   spotMid.set(m.hex, mid)
   return restocked.length || yes.length || no.length ? { mid, restocked, yes, no } : null
 }

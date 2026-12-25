@@ -3,6 +3,7 @@
  "short": "Dummy C",
  "category": "Rehearsal",
  "dummy": true,
+ "archived": true,
  "question": "DUMMY C (rehearsal): an unanswerable question, left without a result on purpose.",
  "rules": "Nobody reports a result for this market, so that the void path can be tested. This is a DUMMY market that rehearses the software on Stellar testnet. It is not a real event and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is reported before the void deadline the market is INVALID and settles at 0.50.",
  "feed": null,

@@ -1,0 +1,59 @@
+{
+ "slug": "us-cpi-dec-2026",
+ "short": "US inflation 3.7%+",
+ "category": "Economy",
+ "dummy": false,
+ "question": "Will US annual inflation for December 2026 be 3.7% or higher?",
+ "rules": "YES if the first published CPI-U index for December 2026 (US city average, all items, not seasonally adjusted, series CUUR0000SA0) is 335.882 or higher, otherwise NO. The index for December 2025 was 324.054, so 335.882 is the lowest value that gives a 12-month change of 3.7 percent when rounded to one decimal. The source is the US Bureau of Labor Statistics public data feed at api.bls.gov. The release is scheduled for 13 January 2027 at 13:30 UTC. Later revisions do not count. This market runs on Stellar testnet and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is final before the void deadline the market is INVALID and settles at the average INDEX price over the last 24 hours before the scheduled end, or at 0.50 if that window is incomplete.",
+ "endsAt": "2027-01-13T13:30:00Z",
+ "source": {
+  "name": "US Bureau of Labor Statistics",
+  "url": "https://www.bls.gov/cpi/"
+ },
+ "feed": {
+  "urlTemplate": "https://api.bls.gov/publicAPI/v1/timeseries/data/{id}",
+  "urlParam": "CUUR0000SA0",
+  "finalPath": "Results.series[0].data[0].period",
+  "finalValue": "M12",
+  "valuePath": "Results.series[0].data[0].value",
+  "valueType": 2,
+  "decimals": 3,
+  "op": 3,
+  "target": "335.882",
+  "bufferSecs": 900,
+  "l1TimeoutSecs": 21600
+ },
+ "evidenceHosts": [
+  "api.bls.gov"
+ ],
+ "ai": {
+  "models": [
+   "aicredits:anthropic/claude-sonnet-5.5@2026-10-04",
+   "google:gemini-3.8-flash@2026-10-03",
+   "groq:openai/gpt-oss-120b@2026-10-03"
+  ],
+  "category": "macro",
+  "highConfBps": 9100
+ },
+ "venue": {
+  "minBond": 55600000,
+  "bondBps": 1112,
+  "livenessL1": 60,
+  "livenessAuto": 90,
+  "livenessReviewed": 180
+ },
+ "l2DeadlineSecs": 600,
+ "oiCapLots": 500000,
+ "engine": {
+  "deploymentCapX": 5,
+  "depthNLots": 500,
+  "maxSpreadWad": "50000000000000000",
+  "bootstrapBandWad": "50000000000000000",
+  "minOrderLots": 1,
+  "maxOrderLots": 4294967295,
+  "maxLiqLots": 10000000,
+  "maxTraders": 1024
+ },
+ "issuanceCapAtoms": "1000000000000",
+ "reserveUsdc": 300
+}

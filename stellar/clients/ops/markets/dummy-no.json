@@ -3,6 +3,7 @@
  "short": "Dummy B",
  "category": "Rehearsal",
  "dummy": true,
+ "archived": true,
  "question": "DUMMY B (rehearsal): is Stellar testnet ledger {ledger} on protocol 99 or higher?",
  "rules": "YES if the ledger named in the question has protocol_version 99 or higher at horizon-testnet.stellar.org, otherwise NO. This is a DUMMY market that rehearses the software on Stellar testnet. It is not a real event and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is reported before the void deadline the market is INVALID and settles at 0.50.",
  "feed": {

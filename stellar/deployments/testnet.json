@@ -352,6 +352,60 @@
       "indexRules": "{\"rule\":\"eros-axis-yes-v1\",\"network\":\"stellar:testnet\",\"axis\":\"CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS\",\"yes\":\"CD2AVGXHFP7YOOHL774ADODKNNX3SNI342P4VFUD3YFACA5GJYX2GYHM\",\"collateral\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"marketId\":\"8dc82970df40beceeb0cc9b641ab1ecb1b6eb0e720e7ad968c88da1dc735fb56\",\"depthNLots\":\"500\",\"maxSpreadWad\":\"50000000000000000\"}",
       "indexRulesHash": "4b0fccc97f253a4e578ce0d0d489902e981a6265c97db272e27ed7a7696a009e",
       "indexSourceId": "6a2734fb73414dc17a62aa004ac22ff412f07f3fb2d1ebde50d6ca499238d851"
+    },
+    "us-cpi-dec-2026": {
+      "tx": {
+        "provider:api.bls.gov": "f688e7a404e794f7281f08b063df760e70cd5469a2044da76b710b3eb61c8286",
+        "tokens": "3e87fde6978667351df4664044b9975052a1abcbf018c708c33ee2aae69a2c95",
+        "listed": "6abfc4e771d10696d70b64ef4bf7668fb88695da77e19f11ff75557d743abe79",
+        "bound": "4f4b9fbc4da36283399f477ba3297e7b4fc6a3608be06a036a000a735eb7999e",
+        "risk-profile": "af84797a3f91422636c5c418aecaec16766dc8ad201e5c1d2124f40558f8e955",
+        "reserve-usdc": "bc4fefe4fbb36fb8c72f448bdfa8f3bc6b30ebb2ef597925963cb0bf16c4b28f",
+        "reserve-deposit": "0beb79fc5dcb833f6e8dfa2b685d782d89522809b8820da61365f41689e959e2",
+        "reserve": "e69ef40f11dbf497cf01d298833cf5838bee3f8443034c2125c0e3a86df60f02",
+        "activated": "17b82744635d2f81d37e09ecc01088e79b30e1f881da2e0afddd48544ea3c8c4",
+        "axis-yes": "0d65f205045df7d58febc09bbd138d76983cc3855af8fdd830ffadb163b64093",
+        "axis-no": "06f1a87905e6beebe15d9540cde09ed0051ace9c7eb53cf32bef218a158ab937"
+      },
+      "id": "538aacb652f44603f27673902eac1fabe374921d355f43fb22d04b69f4d3ed26",
+      "listedAt": 1798185874,
+      "tau": 1799847000,
+      "dummy": false,
+      "ledger": 6764308,
+      "question": "Will US annual inflation for December 2026 be 3.7% or higher?",
+      "rules": "YES if the first published CPI-U index for December 2026 (US city average, all items, not seasonally adjusted, series CUUR0000SA0) is 335.882 or higher, otherwise NO. The index for December 2025 was 324.054, so 335.882 is the lowest value that gives a 12-month change of 3.7 percent when rounded to one decimal. The source is the US Bureau of Labor Statistics public data feed at api.bls.gov. The release is scheduled for 13 January 2027 at 13:30 UTC. Later revisions do not count. This market runs on Stellar testnet and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is final before the void deadline the market is INVALID and settles at the average INDEX price over the last 24 hours before the scheduled end, or at 0.50 if that window is incomplete.",
+      "yes": "CAFEIII54EOI6WN42DE5WTQET6Y2MTBVQRZYWWIL3S5P5C2Z4UDRKZ2H",
+      "no": "CDDE5YMH7JLQYYJLR3CQMNTO37VNW5F4S5VKLAXP7HP4N7CRH2X6S7EW",
+      "indexRules": "{\"rule\":\"eros-axis-yes-v1\",\"network\":\"stellar:testnet\",\"axis\":\"CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS\",\"yes\":\"CAFEIII54EOI6WN42DE5WTQET6Y2MTBVQRZYWWIL3S5P5C2Z4UDRKZ2H\",\"collateral\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"marketId\":\"538aacb652f44603f27673902eac1fabe374921d355f43fb22d04b69f4d3ed26\",\"depthNLots\":\"500\",\"maxSpreadWad\":\"50000000000000000\"}",
+      "indexRulesHash": "9aa6bf829cf26799e11a15af9b481bdc6ec8f3be6a1d4598773d9221b24ae49c",
+      "indexSourceId": "e63d4c075c32e14bb6d1d64c0e4bfac50996906f156831e3a9b5ddcff39e840c"
+    },
+    "btc-50k-jan22": {
+      "tx": {
+        "provider:api.kraken.com": "7d372bab1553f8b6f72bb63cf1cf11c77dc69d467329e0f9314c7b31213a77d8",
+        "tokens": "7c9a22bb73570fb139e4afd6a5c8313a6b4b2dbf088f6922de20e03cfc5956a6",
+        "listed": "881a9c7f542104d81207f353d5454a6e1d0dfcd623fdd4d982812e14665b2408",
+        "bound": "f4de6d1d62044b42045fdf75d948d8e7d8bd10299654f6b3f98519991725c487",
+        "risk-profile": "d53d71580fede89a17218389443424579fa6745d1d87b13a2f3b7a38c35c36d3",
+        "reserve-usdc": "2a100f84cfabe550eca80e5c9863ac5313a57a6b527028f48f82f3e19461daf8",
+        "reserve-deposit": "1c6e200a543c141f95c0cc7974e2d18568fbc3a658eaf80cfbde77d1217d58b4",
+        "reserve": "cefb79b936b7653ea7b62b97ca081261a8464f66cc77125177f80b09fc8c9039",
+        "activated": "d55a16e825294f93cac76dfd0335ff6843abdd2abc508f14f8a15e52a26c5c91",
+        "axis-yes": "a29a1020b408879905233be0541e08836616e2850b050dd77ba9c18e8b94e21a",
+        "axis-no": "374cc4a7e9c96b608cc46de2dad730fad96cf8975ea35832fb02053661f5f44e"
+      },
+      "id": "ccb23aba1623dfa038aaa4659c8d1594937797fbbf04d3031c589ddaf199fda4",
+      "listedAt": 1798185942,
+      "tau": 1800662400,
+      "dummy": false,
+      "ledger": 6927387,
+      "question": "Will Bitcoin close above $50,000 on 22 January 2027 (UTC)?",
+      "rules": "YES if the close of Kraken's XBT/USD daily candle for 22 January 2027 (00:00 to 24:00 UTC) is above 50000 US dollars, otherwise NO. A close of exactly 50000 is NO. The source is the Kraken public OHLC feed at api.kraken.com with interval 1440, using the candle that opens at Unix time 1800576000. Prices on other exchanges do not count. This market runs on Stellar testnet and its test USDC has no value. INDEX is the price of this market's YES token on AXIS. Leverage up to 5x uses a synthetic test risk profile, not a calibration. If no result is final before the void deadline the market is INVALID and settles at the average INDEX price over the last 24 hours before the scheduled end, or at 0.50 if that window is incomplete.",
+      "yes": "CDVCXS4HYEBAJO2TUSIQKPFITUJAQZQ6RGYEADFKTM36EPD6HQZDW36M",
+      "no": "CBPNZM7HMHLGCWMJMVCV5KW3Y6UGOND2PAGLJVZCCNWN73K23XN7BDAM",
+      "indexRules": "{\"rule\":\"eros-axis-yes-v1\",\"network\":\"stellar:testnet\",\"axis\":\"CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS\",\"yes\":\"CDVCXS4HYEBAJO2TUSIQKPFITUJAQZQ6RGYEADFKTM36EPD6HQZDW36M\",\"collateral\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"marketId\":\"ccb23aba1623dfa038aaa4659c8d1594937797fbbf04d3031c589ddaf199fda4\",\"depthNLots\":\"500\",\"maxSpreadWad\":\"50000000000000000\"}",
+      "indexRulesHash": "8ae594f60349a2a1b32de9a7d05b3533349d0a869b88343e3fd6a334bb282e4c",
+      "indexSourceId": "5f29e7c17ca56ac8aae9d0814b74c6e323fbca6ffd64d6ed2f269a6b70760020"
     }
   },
   "replaced": [

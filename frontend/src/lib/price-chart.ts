@@ -30,15 +30,19 @@ export function priceSegments(points: Point[]): Point[][] {
  * "No valid price" connectors between consecutive valid readings more than the INDEX carry apart
  * (a publisher outage or a long invalid stretch), of any length. Drawn like the line so the chart reads
  * as continuous, but never price: hover and readings skip them, and malformed or reversed history drops the left end.
+ * A connector starts where the solid line stops, which is after any invalid readings that held the last price.
  */
 export function priceBridges(points: Point[]): [Point, Point][] {
   const bridges: [Point, Point][] = [];
-  let previous: Point | undefined;
+  let previous: Point | undefined, held: Point | undefined;
   for (const point of points) {
-    if (point.valid === false) continue;
-    if (!Number.isFinite(point.t) || !Number.isFinite(point.v) || point.v < 0 || point.v > 1) { previous = undefined; continue; }
-    if (previous && point.t > previous.t && point.t - previous.t > INDEX_CARRY_SECS) bridges.push([previous, point]);
-    previous = point;
+    if (point.valid === false) {
+      if (previous && held && point.t > held.t && point.t - previous.t <= INDEX_CARRY_SECS) held = { ...point, valid: true, v: previous.v };
+      continue;
+    }
+    if (!Number.isFinite(point.t) || !Number.isFinite(point.v) || point.v < 0 || point.v > 1) { previous = held = undefined; continue; }
+    if (previous && held && point.t > held.t && point.t - previous.t > INDEX_CARRY_SECS) bridges.push([held, point]);
+    previous = held = point;
   }
   return bridges;
 }

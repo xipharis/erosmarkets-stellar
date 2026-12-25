@@ -8,7 +8,7 @@ import { State, type Report } from '../../src/gen/eros_oracle/types.ts'
 import { networkId, oracleDigest, signAll } from '../../src/signing.ts'
 import { retry, submit } from '../chain.ts'
 import { addr, as, at, k, ledger, type Market, send } from '../context.ts'
-import { evaluateFeed } from '../feed.ts'
+import { evaluateFeed, mayAsk } from '../feed.ts'
 
 /** Chainlink's published testnet forwarder. It delivers reports but does not check oracle-network signatures,
  * so the oracle also requires our own two-of-three reporter signatures inside the payload. */
@@ -71,7 +71,7 @@ export async function resolve(m: Market) {
   const feed = (await read(oracle.market(id))).listing.feed
   if (r.state === State.L1Pending && feed.tag === 'Source' && now >= r.l1_observable_from) {
     if (!r.last_request_at) return did('request', send(payer, () => oracle.request_resolution(id)))
-    const f = feed.values[0], value = m.manualReport ? null : await evaluateFeed(f)
+    const f = feed.values[0], ask = !m.manualReport && mayAsk(m.hex, new TextDecoder().decode(f.url_template), now), value = ask ? await evaluateFeed(f) : null
     if (value && value.outcome) {
       const report = await buildReport(m, value.outcome, value.lexeme, (await ledger()).time)
       return { did: 'layer 1 report', outcome: value.outcome, value: value.lexeme, tx: await deliverReport(report) }
