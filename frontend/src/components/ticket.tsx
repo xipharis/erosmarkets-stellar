@@ -7,7 +7,7 @@ import { client, type MarketSnapshot, type TraderSnapshot } from "@/lib/stellar/
 import { expiryBlock, marketLimit, MARKET_SLIPPAGE_TICKS, type CloseIntent } from "@/lib/trade-intent";
 import { ownerTrader } from "@/lib/stellar/trader-sdk";
 import { closeToWalletCalls } from "@/lib/close-to-wallet";
-import { targetLeverageLots } from "@/lib/leverage";
+import { noTargetReason, targetLeverageLots } from "@/lib/leverage";
 import { orderPreviewCurrent, orderPreviewOptions } from "@/lib/order-preview";
 import { canonicalTrade, displayTickForOutcome, type TradeIntent } from "@/lib/trade-view";
 import { useMaxOrder } from "@/lib/use-max-order";
@@ -145,6 +145,10 @@ export function Ticket({ engine, market, trader, intent, bookPrice, levels, read
         markWad: markLive ? market!.risk.markWad : undefined });
     } catch { return undefined; }
   });
+  // Greyed buttons alone look like a fault, so the reason stands under them.
+  const leverageNote = fresh || cap === undefined || readUnavailable ? undefined
+    : reservedOrders ? "Cancel your open orders in this market to choose leverage."
+    : noTargetReason({ sizes: leverageSizes, positionLots, equityQ: sizingEquity, markWad: markLive ? market!.risk.markWad : undefined, isBuy: side === "buy" });
   const markTick = markLive ? Number(market!.risk.markWad / 10n ** 15n) : 0;
   const marketCashAtoms = cashQ > 0n ? cashQ / 10n ** 18n : 0n;
   // The engine itself says how much collateral the order needs (a simulation of adding it, then the order preview),
@@ -422,6 +426,7 @@ export function Ticket({ engine, market, trader, intent, bookPrice, levels, read
               className={cx("ui-toggle h-8 border text-xs tnum disabled:cursor-not-allowed", targetLeverage === x ? "border-signal bg-signal/10 text-signal-text" : "border-line-strong bg-panel text-fg-2 hover:bg-press")}
               onClick={() => { const lots = leverageSizes[x - 1]; if (!lots) { setTargetLeverage(undefined); return; } setSize(lotsToClaims(lots)); setTargetLeverage(x); setInputRevision((n) => n + 1); }}>{x}×</button>)}
           </div>
+          {leverageNote && <p className="text-xs leading-relaxed text-fg-2" role="status">{leverageNote}</p>}
           {fresh && <div className="flex items-baseline justify-between gap-3 rounded-md bg-panel px-3 py-2.5" aria-live="polite">
             <span className="label text-fg-3">Collateral needed</span>
             <span className="text-right text-sm tnum text-fg">{requiredAtoms === undefined ? (parsed.ok ? (estimateNeedsLogin ? "Connect a wallet to see the amount" : topUp.isError ? "Unavailable" : topUp.data?.kind === "wallet" ? "More than your wallet holds" : "Calculating…") : "Enter a size")

@@ -7,7 +7,7 @@ import { read } from '../../src/contracts.ts'
 import { State, type Report } from '../../src/gen/eros_oracle/types.ts'
 import { networkId, oracleDigest, signAll } from '../../src/signing.ts'
 import { retry, submit } from '../chain.ts'
-import { addr, as, at, k, ledger, type Market, send } from '../context.ts'
+import { addr, as, at, k, ledger, type Market, send, view } from '../context.ts'
 import { evaluateFeed, mayAsk } from '../feed.ts'
 
 /** Chainlink's published testnet forwarder. It delivers reports but does not check oracle-network signatures,
@@ -50,8 +50,9 @@ export async function buildReport(m: Market, outcome: 1 | 2, lexeme: string, obs
 }
 
 export async function resolve(m: Market) {
+  if (settled.has(m.hex)) return null
   const oracle = as('oracle', payer), id = { market_id: m.id }
-  const r = await read(oracle.resolution(id)), now = (await ledger()).time
+  const [r, { time: now }] = await Promise.all([read(view('oracle').resolution(id)), ledger()])
   const did = async (what: string, tx: Promise<{ hash: string; value?: unknown }>) => { const t = await tx; return { did: what, tx: t.hash, value: t.value ?? null } }
 
   if (r.state === State.Final) return settle(m)

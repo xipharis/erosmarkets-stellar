@@ -16,7 +16,7 @@ import { read } from '../../src/contracts.ts'
 import { State, type Resolution } from '../../src/gen/eros_oracle/types.ts'
 import { oracleDigest } from '../../src/signing.ts'
 import { sleep } from '../chain.ts'
-import { as, at, k, ledger, send, type Market } from '../context.ts'
+import { as, at, k, ledger, send, type Market, view } from '../context.ts'
 import { ROOT } from '../env.ts'
 import { callTimeoutMs, checkKeys, Schedule } from '../panel-rules.ts'
 
@@ -78,11 +78,14 @@ export async function judge(m: Market, phase: number) {
 export const summary = (x: Awaited<ReturnType<typeof judge>>) => ({ route: x.result.route, evidence: x.result.evidenceHash, flags: x.result.scan.flags, bps: x.result.calibratedBps,
   models: x.result.outcomes.map((o) => ({ model: o.model, label: o.label, confidence: o.confidence, ...(o.abstainReason ? { why: o.abstainReason, error: o.attempts.at(-1)?.error } : {}) })) })
 
-const schedule = new Schedule()
+const schedule = new Schedule(), final = new Set<string>()
 export async function panel(m: Market) {
-  const oracle = as('oracle', PAYER), id = { market_id: m.id }, r = await read(oracle.resolution(id)), now = (await ledger()).time
+  if (final.has(m.hex)) return null
+  const oracle = as('oracle', PAYER), id = { market_id: m.id }, r = await read(view('oracle').resolution(id))
+  if (r.state === State.Final) final.add(m.hex)
   const early = r.state === State.EarlyCheck
   if (!early && r.state !== State.L2Pending) return null
+  const now = (await ledger()).time
   if (now >= windowEnd(await read(oracle.market(id)), r)) return null
   if (!schedule.start(`${m.hex}:${r.state}:${r.early_round}:${r.attempts}:${r.l2_started_at}`, now)) return null
 

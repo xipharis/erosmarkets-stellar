@@ -1,5 +1,6 @@
 import { Horizon, Keypair, Operation, TransactionBuilder, contract, rpc, type xdr } from '@stellar/stellar-sdk'
 import { unwrap, valueOf, withMargin } from '../src/contracts.ts'
+import { lastLedger } from '../src/ledger.ts'
 import { FRIENDBOT_URL, HORIZON_URL, PASSPHRASE, RPC_URL, USDC, UNITS_PER_ATOM } from '../src/network.ts'
 
 export const server = new rpc.Server(RPC_URL, { timeout: 30_000 })
@@ -27,6 +28,19 @@ export async function patiently<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
+/** The last closed ledger: the only clock the contracts accept. */
+export const ledger = () => lastLedger((method) => server[method]() as never)
+
+/** Wait for a sent transaction. It has left our hands, so a failed question is asked again until the transaction is
+ * found or can no longer be accepted. */
+export async function confirmed(hash: string, validSecs = 120) {
+  let problem = 'not found'
+  for (const end = Date.now() + (validSecs + 15) * 1000; Date.now() < end; await sleep(500)) {
+    try { const t = await server.getTransaction(hash); if (t.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return t } catch (e) { problem = String((e as Error)?.message ?? e).slice(0, 200) }
+  }
+  throw new Error(`Transaction ${hash} outcome unknown: ${problem}`)
+}
+
 /** Create and fund an account once. Friendbot answers 400 for one that already exists. */
 export async function fund(address: string) {
   await retry(async () => {
@@ -46,7 +60,7 @@ async function submitNow(by: Keypair, ops: xdr.Operation[], soroban: boolean) {
   tx.sign(by)
   const sent = await server.sendTransaction(tx)
   if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new Error(`Transaction refused: ${sent.status} ${JSON.stringify(sent.errorResult)}`)
-  const done = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 })
+  const done = await confirmed(sent.hash)
   if (done.status !== 'SUCCESS') throw new Error(`Transaction ${sent.hash} ${done.status}`)
   return { hash: sent.hash, value: done.returnValue }
 }
@@ -68,11 +82,16 @@ export async function run<T>(call: Promise<contract.AssembledTransaction<T>> | (
   for (let left = typeof call === 'function' ? 1 : 0; ; left--) {
     const tx = await (typeof call === 'function' ? retry(call) : call) // building and simulating changes nothing, so a busy RPC may be asked again
     valueOf(tx)
-    const sent = await withMargin(tx).signAndSend()
-    const hash = sent.sendTransactionResponse?.hash, status = sent.getTransactionResponse?.status
-    if (hash && status === 'SUCCESS') return { hash, value: unwrap(sent.result) }
+    const ready = withMargin(tx)
+    // The SDK's default is five minutes, all of which a lost transaction would hold up its market.
+    ready.options.timeoutInSeconds = 60
+    await ready.sign()
+    const sent = await server.sendTransaction(ready.signed!), hash = sent.hash
+    if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') throw new Error(`Transaction refused: ${sent.status} ${JSON.stringify(sent.errorResult ?? null)}`)
+    const done = await confirmed(hash, 60), status = done.status
+    if (done.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash, value: unwrap(tx.options.parseResultXdr(done.returnValue!)), time: BigInt(done.createdAt) }
     // Only a confirmed failure may be repeated. An unknown outcome may still land.
-    if (left <= 0 || status !== 'FAILED') throw new Error(`Transaction ${hash ?? '(not sent)'} ${status ?? ''} ${hash ? await reason(hash) : ''}`)
+    if (left <= 0 || status !== 'FAILED') throw new Error(`Transaction ${hash} ${status} ${await reason(hash)}`)
   }
 }
 

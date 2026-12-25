@@ -3,7 +3,7 @@ import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal,
 import { axisTransaction, type AxisCall, type AxisPair } from '../src/axis.ts'
 import { WAD, type AxisOrder } from '../src/axis-book.ts'
 import { PASSPHRASE } from '../src/network.ts'
-import { inTurn, patiently, retry, server, submit } from './chain.ts'
+import { confirmed, inTurn, patiently, retry, server, submit } from './chain.ts'
 
 const now = () => BigInt(Math.floor(Date.now() / 1000))
 
@@ -13,7 +13,7 @@ export const axisSend = (by: Keypair, call: AxisCall) => inTurn(by.publicKey(), 
   ready.sign(by)
   const sent = await server.sendTransaction(ready)
   if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') throw new Error(`AXIS refused the transaction: ${sent.status}`)
-  const done = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 })
+  const done = await confirmed(sent.hash)
   if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`AXIS transaction ${sent.hash} ${done.status}`)
   return { hash: sent.hash, value: done.returnValue ? scValToNative(done.returnValue) : null }
 })
@@ -72,9 +72,11 @@ export function approve(by: Keypair, token: string, spender: string, amount: big
     nativeToScVal(amount, { type: 'i128' }), nativeToScVal(liveUntil, { type: 'u32' }))], true)
 }
 
-/** Change price and size of standing orders in one transaction. */
-export function axisReprice(pair: AxisPair, owner: string, orders: readonly { id: bigint; buy: boolean; tick: number; lots: bigint }[]): AxisCall {
-  const rows = orders.map((o) => {
+export interface Reprice { pair: AxisPair; id: bigint; buy: boolean; tick: number; lots: bigint }
+/** Change price and size of standing orders, of any pairs, in one transaction. */
+export function axisReprice(owner: string, orders: readonly Reprice[]): AxisCall {
+  if (!orders.length) throw new Error('Nothing to reprice')
+  const rows = orders.map(({ pair, ...o }) => {
     if (!Number.isInteger(o.tick) || o.tick < 1 || o.tick > 999 || o.lots <= 0n) throw new Error('Invalid quote')
     const cost = BigInt(o.tick) * pair.scale // collateral units per lot
     // A bid is stored as outcome per collateral, rounded up exactly as AXIS does for a new order.
@@ -82,5 +84,6 @@ export function axisReprice(pair: AxisPair, owner: string, orders: readonly { id
     return nativeToScVal({ amount: o.buy ? o.lots * cost : o.lots * 1000n, expires: pair.scheduledT, id: o.id, price }, {
       type: { amount: ['symbol', 'i128'], expires: ['symbol', 'u64'], id: ['symbol', 'u128'], price: ['symbol', 'i128'] } })
   })
-  return { axis: pair.axis, operation: new Contract(pair.axis).call('update', Address.fromString(owner).toScVal(), xdr.ScVal.scvVec(rows), xdr.ScVal.scvVec([])), deadline: pair.scheduledT }
+  const { axis } = orders[0]!.pair, deadline = orders.map((o) => o.pair.scheduledT).reduce((a, b) => a < b ? a : b)
+  return { axis, operation: new Contract(axis).call('update', Address.fromString(owner).toScVal(), xdr.ScVal.scvVec(rows), xdr.ScVal.scvVec([])), deadline }
 }

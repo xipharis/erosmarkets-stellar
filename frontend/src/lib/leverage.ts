@@ -48,3 +48,18 @@ export function targetLeverageLots({ equityQ, positionLots, tick, isBuy, leverag
   const lots = (excess + per - 1n) / per;
   return lots < held ? lots : 0n;
 }
+
+/** Why no leverage target can be chosen for an open position on this side, in words for the ticket.
+ * Undefined while at least one target is reachable, or while the reason lies elsewhere (still loading, no live mark). */
+export function noTargetReason({ sizes, positionLots, equityQ, markWad, isBuy }: {
+  sizes: readonly (bigint | undefined)[]; positionLots: bigint; equityQ: bigint; markWad?: bigint; isBuy: boolean;
+}): string | undefined {
+  if (positionLots === 0n || markWad === undefined || equityQ <= 0n || sizes.some((lots) => lots !== 0n)) return undefined;
+  const long = positionLots > 0n, held = long ? "Long YES" : "Short YES", other = long ? "Short YES" : "Long YES";
+  const valueQ = (long ? positionLots : -positionLots) * (long ? markWad : 10n ** 18n - markWad) * 1000n;
+  const tenths = (valueQ * 10n + equityQ / 2n) / equityQ;
+  const now = tenths === 0n ? "under 0.1×" : `about ${tenths / 10n}.${tenths % 10n}×`;
+  return isBuy === long
+    ? `Your ${held} position is already at ${now}, the most you can choose here.`
+    : `You already hold ${held} at ${now}. ${other} closes that position first, so there is no leverage to choose. To open ${other} with leverage, close your ${held} position, then come back here.`;
+}
