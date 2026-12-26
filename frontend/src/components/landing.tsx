@@ -18,7 +18,8 @@ import { MarketLifecycle } from "./market-lifecycle";
 import { OracleLayers } from "./oracle-layers";
 import { chainCopy } from "@/config/chain";
 
-const ACTIVE_MARKET = markets.find((market) => !market.archived && !isSpotOnly(market.engine));
+const LISTED = markets.filter((market) => !market.archived && !isSpotOnly(market.engine));
+const ACTIVE_MARKET = LISTED.find((market) => !market.fixture) ?? LISTED[0];
 
 /** Wall clock in seconds, offset to chain time when known, ticking every second. */
 function useClock(chainNow?: bigint) {

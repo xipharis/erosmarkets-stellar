@@ -348,3 +348,73 @@ test('frozen AXIS, unlisted pairs, missing or stale price cache, mixed ledgers a
   }
   await assert.rejects(index(options), /RPC offline/)
 })
+
+/** The fixture behind a slow connection: every answer takes one tick, and a ledger closes every `perLedger` ticks. */
+function slow(perLedger) {
+  const f = fixture(), { read, latest, cache, storage } = f.options.source
+  let tick = 0, waiting = []
+  const log = [] // the questions of each round
+  const later = (name, make) => new Promise((resolve, reject) => {
+    if (!waiting.length) setTimeout(() => {
+      const round = waiting
+      waiting = []
+      tick++
+      const ledger = 123 + Math.floor(tick / perLedger)
+      log.push(round.map((w) => w.name))
+      for (const w of round) w.make().then((v) => w.resolve({ v, ledger }), w.reject)
+    }, 0)
+    waiting.push({ name, make, resolve, reject })
+  })
+  const at = async (name, make) => { const { v, ledger } = await later(name, make); return { ...v, ledger } }
+  f.options.source = {
+    read: (c, m, ...p) => at([c, m, ...p].join(), () => read(c, m, ...p)),
+    cache: (a) => at('cache', () => cache(a)),
+    // Every order is paid up well past the ledgers of the test, and every maker has a USDC line.
+    storage: (rows) => at('storage', async () => {
+      const { value } = await storage(rows), line = value.lines.get(maker)
+      return { value: { until: new Map(rows.map((o) => [o.id, 9_999])), lines: new Map(rows.map((o) => [o.owner, { ...line }])) } }
+    }),
+    latest: async () => { const { v, ledger } = await later('latest', () => latest()); return { ...v, sequence: ledger } },
+  }
+  return { ...f, log }
+}
+
+test('a snapshot asks everything at once after its first round of discovery, and still from one ledger', async () => {
+  const f = slow(1000)
+  const first = await axisIndex(yes, 500n, 50n * 10n ** 15n, f.options), discovery = f.log.length
+  assert.ok(discovery >= 5, `took ${discovery} rounds`)
+  const second = await axisIndex(yes, 500n, 50n * 10n ** 15n, f.options)
+  assert.equal(f.log.length - discovery, 1)
+  assert.deepEqual(second.s, first.s)
+  assert.equal(new Set(f.log.at(-1)).size, f.log.at(-1).length) // nothing is asked twice
+})
+
+test('when a ledger closes midway, the retry fits inside the next one', async () => {
+  const f = slow(3) // too short for discovery, which needs five rounds or more
+  const { now, s } = await axisIndex(yes, 500n, 50n * 10n ** 15n, f.options)
+  assert.equal(s.valid, true)
+  assert.ok(now.sequence > 123)
+})
+
+test('only the questions are remembered: a changed book gives the new price, a new order is found, a gone one is dropped', async () => {
+  const f = slow(1000)
+  const before = await axisVerifiedBook(yes, f.options)
+  assert.deepEqual(before.orders.map((o) => o.id).sort(), [1n, 2n])
+  f.orders.set(1n, { ...ask, price: 520n * CENT })
+  const moved = await axisVerifiedBook(yes, f.options)
+  assert.equal(moved.orders.find((o) => o.id === 1n).price, 520n * CENT)
+  f.orders.delete(1n)
+  f.orders.set(3n, { ...ask, id: 3n, owner: StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 8)), price: 530n * CENT })
+  const changed = await axisVerifiedBook(yes, f.options)
+  assert.deepEqual(changed.orders.map((o) => o.id).sort(), [2n, 3n])
+})
+
+test('a refused answer that is no longer needed does not spoil the snapshot, one that is needed does', async () => {
+  const f = slow(1000), { read } = f.options.source
+  await axisVerifiedBook(yes, f.options)
+  f.orders.delete(2n) // the maker's USDC no longer matters
+  f.options.source.read = (c, m, ...p) => c === usd && m === 'balance' ? Promise.reject(new Error('busy')) : read(c, m, ...p)
+  assert.deepEqual((await axisVerifiedBook(yes, f.options)).orders.map((o) => o.id), [1n])
+  f.orders.set(2n, bid)
+  await assert.rejects(axisVerifiedBook(yes, f.options), /busy/)
+})

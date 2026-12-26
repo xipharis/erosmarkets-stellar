@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import type { Hex } from "@/lib/hex";
-import { useOracleMarket } from "@/lib/stellar/reads";
+import { useOracleMarket, useOracleRecords } from "@/lib/stellar/reads";
+import { placeOf, resultLabel, type OracleRecord, type Place } from "@/lib/market-place";
 import { oracleMarkets } from "@/config/deployment";
 import { explorerAddress } from "@/config/chain";
 import { ORACLE_OUTCOME, ORACLE_PATH, ORACLE_STATE } from "@/lib/enums";
@@ -40,7 +41,7 @@ export function OracleMarket({ id, note = "", engine }: { id: Hex; note?: string
           <p className="mt-2 max-w-[70ch] whitespace-pre-line text-sm leading-relaxed text-fg-2">{rules}</p>
         </details>
         {note && <p className="mt-4 text-xs leading-relaxed text-fg-3">{note}</p>}
-        {engine && <Link href={`/m/${engine}`} className="mt-3 inline-block text-sm text-signal-text underline">Open trading terminal ↗</Link>}
+        {engine && <Link href={`/m/${engine}`} className="mt-3 inline-block text-sm text-signal-text underline">{state === 10 ? "Claim a payout or redeem tokens" : "Open trading terminal"} ↗</Link>}
       </div>
       <dl className="self-start">
         <Row k="Scheduled time (T)" v={fmtUtc(core.tau)} />
@@ -59,7 +60,9 @@ export function OracleMarket({ id, note = "", engine }: { id: Hex; note?: string
 }
 
 
-function ResolutionEntry({ id, title, engine }: { id: Hex; title?: string; engine?: string }) {
+type Entry = { id: Hex; title?: string; engine?: string; record: OracleRecord };
+
+function ResolutionEntry({ id, title, engine, record }: Entry) {
   const [open, setOpen] = useState(false);
   const name = title ?? `Oracle market ${id.slice(0, 10)}…${id.slice(-6)}`;
   return (
@@ -67,6 +70,7 @@ function ResolutionEntry({ id, title, engine }: { id: Hex; title?: string; engin
       <summary className="flex list-none items-center gap-4 p-4 hover:bg-hover focus-visible:outline-offset-[-3px] sm:p-5 [&::-webkit-details-marker]:hidden">
         <MarketIcon title={name} />
         <span className="ui-lift flex-1 text-sm leading-relaxed font-medium text-balance wrap-anywhere sm:text-base">{name}</span>
+        <Chip tone={record?.state === 10 ? "signal" : "muted"}>{resultLabel(record)}</Chip>
         <ChevronRight size={18} aria-hidden className="shrink-0 text-fg-3 transition-transform group-open/entry:rotate-90" />
       </summary>
       {open && <OracleMarket id={id} engine={engine} note={engine ? "" : "Oracle record; no verified trading book is connected."} />}
@@ -77,10 +81,19 @@ function ResolutionEntry({ id, title, engine }: { id: Hex; title?: string; engin
 export function ResolutionPage() {
   const list = useMarketList();
   const ids = list.data?.oracleIds ?? oracleMarkets.map((m) => m.id);
-  const entries = [
+  const known = [
     ...list.markets.filter(m => !!m.oracleMarketId).map(m => ({ id: m.oracleMarketId!, title: m.title, engine: m.engine as string | undefined })),
     ...ids.filter(id => !list.markets.some(m => m.oracleMarketId === id)).map(id => ({ id, title: undefined, engine: undefined })),
   ];
+  const { loading, records } = useOracleRecords(known);
+  const entries: Entry[] = known.map((m, i) => ({ ...m, record: records[i] }));
+  const at = (place: Place) => entries.filter((e) => e.record && placeOf(false, e.record) === place);
+  const groups = [
+    { name: "Resolved", entries: at("resolved") },
+    { name: "Awaiting a result", entries: at("closed") },
+    { name: "Open markets", entries: at("open") },
+    { name: "Could not be read", entries: entries.filter((e) => !e.record) },
+  ].filter((g) => g.entries.length);
   return (
     <main className="mx-auto w-full max-w-[1280px] px-4 pt-10 pb-16 md:px-8">
       <h1 className="display text-4xl leading-none text-fg uppercase sm:text-5xl">Resolution</h1>
@@ -91,9 +104,12 @@ export function ResolutionPage() {
         On testnet, Eros test signers stand in for the Chainlink network, and three Eros test resolvers decide disputes on Tholos.
       </p>
       {list.isError && <p role="alert" className="mt-4 text-xs text-ask">Market discovery is unavailable. Showing the last known oracle records. <button className="underline" onClick={() => list.refetch()}>Retry</button></p>}
-      <div className="frame mt-6 divide-y divide-line">
-        {entries.map(entry => <ResolutionEntry key={`${entry.id}:${entry.engine ?? "oracle"}`} {...entry} />)}
-      </div>
+      {loading ? <LoadingPanel label="Reading the resolution oracle" /> : groups.map((g) => <section key={g.name} aria-label={g.name} className="mt-8">
+        <h2 className="text-lg font-semibold text-fg">{g.name}</h2>
+        <div className="frame mt-3 divide-y divide-line">
+          {g.entries.map((entry) => <ResolutionEntry key={`${entry.id}:${entry.engine ?? "oracle"}`} {...entry} />)}
+        </div>
+      </section>)}
     </main>
   );
 }

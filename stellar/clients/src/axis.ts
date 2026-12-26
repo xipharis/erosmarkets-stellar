@@ -17,6 +17,7 @@ import {
 } from '@stellar/stellar-sdk'
 import { axisBook, summarize, type AxisOrder } from './axis-book.ts'
 import { RPC_URL, USDC, USDC_CONTRACT } from './network.ts'
+import { lastLedger } from './ledger.ts'
 
 export const AXIS_TESTNET = 'CCS2SLLUZL6NTDK6FJWACLR3ZBO6I6F4C5SUYKF47GHMV576NZS5AXIS'
 export const AXIS_TESTNET_API = 'https://demo-api.axis.markets'
@@ -367,8 +368,7 @@ function testnetSource(): Source {
     )
   return {
     async latest() {
-      const { sequence, closeTime } = await server.getLatestLedger()
-      return { sequence, time: BigInt(closeTime) }
+      return lastLedger((method) => server[method]() as never)
     },
     async read(contract, method, ...args) {
       const values = args.map((x) =>
@@ -453,6 +453,13 @@ type Order = Omit<AxisOrder, 'backed'> & { amount: bigint; expires: bigint }
 /** Every read of one snapshot must come from the same ledger. One closes about every 5 seconds, so a read that straddles
  * the close is normal and a retry right after it has the longest possible window. */
 const SNAPSHOT_TRIES = 8
+/** The questions a pair's last snapshot needed. The next one asks them all at once instead of discovering them in five or
+ * six rounds, so it usually fits inside one ledger. Only the questions are kept: every answer is fresh, and one that this
+ * snapshot turns out not to need is ignored. Long books keep to small rounds, to spare the public RPC. */
+type Questions = Map<string, () => Promise<unknown>>
+const lastQuestions = new WeakMap<Source, Map<string, Questions>>()
+const ASK_AT_ONCE = 48
+let testnet: Source | undefined
 
 async function snapshot<T>(
   pair: AxisPair,
@@ -467,7 +474,10 @@ async function snapshot<T>(
     pair.axis === AXIS_TESTNET && pair.collateral === USDC_CONTRACT && pair.scale === 10n,
     'Expected AXIS and USDC on testnet',
   )
-  const source = options.source ?? testnetSource()
+  const source = options.source ?? (testnet ??= testnetSource())
+  const remembered = lastQuestions.get(source) ?? new Map<string, Questions>()
+  lastQuestions.set(source, remembered)
+  let questions: Questions = remembered.get(pair.outcome) ?? new Map()
   const clock = options.clock ?? (() => BigInt(Math.floor(Date.now() / 1000)))
   for (let attempt = 0; attempt < SNAPSHOT_TRIES; attempt++) {
     const ledgers = new Set<number>()
@@ -475,17 +485,34 @@ async function snapshot<T>(
       ledgers.add(entry.ledger)
       return entry.value as V
     }
+    const answers = new Map<string, Promise<unknown>>()
+    const used: Questions = new Map()
+    const early = (key: string, f: () => Promise<unknown>) => {
+      const answer = f()
+      answer.catch(() => {}) // reported where it is used, if it is
+      answers.set(key, answer)
+      return answer
+    }
+    const ask = <V>(key: string, f: () => Promise<V>) => {
+      used.set(key, f)
+      return (answers.get(key) ?? early(key, f)) as Promise<V>
+    }
+    if (questions.size <= ASK_AT_ONCE) for (const [key, f] of questions) early(key, f)
     const read: Reader = async <V>(id: string, method: string, ...args: (string | bigint)[]) =>
-      value<V>(await source.read(id, method, ...args))
-    const cache = async () => value<Cache | null>(await source.cache(pair.collateral))
+      value<V>(await ask([id, method, ...args].join(), () => source.read(id, method, ...args)))
+    const cache = async () => value<Cache | null>(await ask('cache', () => source.cache(pair.collateral)))
     const storage = async (rows: Order[]) =>
-      rows.length ? value<OrderStorage>(await source.storage(rows)) : { until: new Map(), lines: new Map() }
+      rows.length
+        ? value<OrderStorage>(await ask('storage,' + rows.map((o) => `${o.id}:${o.owner}`).join(), () => source.storage(rows)))
+        : { until: new Map(), lines: new Map() }
     const [frozen, result] = await Promise.all([
       read<boolean>(pair.axis, 'frozen'),
       inspect(read, cache, storage),
     ])
     check(frozen === false, 'AXIS frozen')
-    const now = await source.latest()
+    const now = await ask('latest', () => source.latest())
+    questions = used
+    remembered.set(pair.outcome, used)
     const age = clock() - now.time
     check(age >= -5n && age <= 20n, 'Stale AXIS ledger')
     check(!pair.resolved && now.time < pair.scheduledT, 'Trading closed')

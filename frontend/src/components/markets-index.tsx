@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowDownRight, ArrowUpRight, Search, X } from "lucide-react";
 import type { Address } from "@/lib/hex";
-import { marketOptions, useHead, type MarketSnapshot } from "@/lib/stellar/reads";
+import { marketOptions, useHead, useOracleRecords, type MarketSnapshot } from "@/lib/stellar/reads";
 import { readSpot, type SpotSnapshot } from "@/lib/stellar/spot";
 import { isSpotOnly, nativeBinding } from "@/config/native";
 import type { MarketManifest } from "@/config/deployment";
 import { useMarketList } from "@/lib/market-list";
+import { placeOf, resultLabel } from "@/lib/market-place";
 import { fmtDuration, lotsToClaims, shortAddr, wadToUnit } from "@/lib/units";
 import type { Tone } from "@/lib/enums";
 import { chipFor } from "./market-parts";
@@ -210,21 +211,16 @@ function SecondaryAction({ href, label, note }: { href: string; label: string; n
   </Link>;
 }
 
-/** What sets an archived deployment apart: its metadata note (e.g. "1x perp, retired", "resolved YES"), else its venue. */
-function deploymentLabel(mk: MarketManifest) {
-  const note = mk.short.match(/\(([^)]+)\)\s*$/)?.[1];
-  if (note) return note.charAt(0).toUpperCase() + note.slice(1);
-  return isSpotOnly(mk.engine) ? `${chainCopy.venue} spot` : nativeBinding(mk.engine) ? "Native market" : "Perp";
-}
+type Ended = { mk: MarketManifest; status: string };
 
-/** Archived deployments of one question, each named by what differs, with its contract for reference. */
-function ClosedQuestion({ title, items }: { title: string; items: MarketManifest[] }) {
+/** Ended or retired markets with one question, each with where its result stands. */
+function ClosedQuestion({ title, items }: { title: string; items: Ended[] }) {
   return <li className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
     <span className="min-w-0 text-sm text-fg-2">{title}</span>
     <span className="flex flex-wrap gap-x-5">
-      {items.map((mk) => <Link key={mk.engine} href={`/m/${mk.engine}`} aria-label={`Open ${title}: ${deploymentLabel(mk)}, contract ${mk.engine}`}
+      {items.map(({ mk, status }) => <Link key={mk.engine} href={`/m/${mk.engine}`} aria-label={`Open ${title}: ${status}, contract ${mk.engine}`}
         className="group inline-flex min-h-11 items-center gap-2 text-xs text-fg-2 hover:text-fg">
-        <span className="font-medium">{deploymentLabel(mk)}</span>
+        <span className="font-medium">{status}</span>
         <span className="tnum text-fg-4 group-hover:text-fg-3">{shortAddr(mk.engine)}</span>
         <ArrowRight size={13} className="ui-nudge" aria-hidden />
       </Link>)}
@@ -236,8 +232,11 @@ export function MarketsIndex() {
   const head = useHead();
   const block = head.data?.number, now = head.data?.timestamp;
   const discovery = useMarketList();
-  const listed = useMemo(() => discovery.markets.filter((market) => !market.archived), [discovery.markets]);
-  const archived = discovery.markets.filter((market) => market.archived);
+  const oracle = useOracleRecords(discovery.markets.map((m) => ({ id: m.oracleMarketId ?? m.engine, engine: m.engine })));
+  const places = discovery.markets.map((m, i) => placeOf(m.archived, oracle.records[i]));
+  const listed = discovery.markets.filter((_, i) => places[i] === "open");
+  const ended: Ended[] = discovery.markets.flatMap((mk, i) => places[i] === "closed" ? [{ mk, status: resultLabel(oracle.records[i]) }] : []);
+  const resolvedCount = places.filter((p) => p === "resolved").length;
   const search = useSearchParams().get("q") ?? "";
   const setSearch = (value: string) => {
     const url = new URL(window.location.href);
@@ -248,13 +247,13 @@ export function MarketsIndex() {
   const normalize = (value: string) => value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase();
   const terms = normalize(search).trim().split(/\s+/).filter(Boolean);
   const matches = (mk: MarketManifest) => terms.every((term) => normalize([mk.title, mk.short, mk.category, mk.source].filter(Boolean).join(" ")).includes(term));
-  const questions = useMemo(() => groupQuestions(listed), [listed]);
+  const questions = groupQuestions(listed);
 
   // The board ranks by live state, so it reads every listed market up front (shared with the market pages).
   const perpReads = useQueries({ queries: questions.map((q) => marketOptions((q.perp?.engine ?? q.key) as Address, q.perp ? block : undefined)) });
   const spotReads = useQueries({ queries: questions.map((q) => spotOptions((q.spot?.engine ?? q.key) as Address, q.spot ? block : undefined)) });
   const opening = useInitialLoading(!readUnavailable(head) &&
-    (head.isLoading || perpReads.some(q => q.isLoading) || spotReads.some(q => q.isLoading)));
+    (head.isLoading || oracle.loading || perpReads.some(q => q.isLoading) || spotReads.some(q => q.isLoading)));
   if (opening) return <PageLoading title="Loading markets" />;
 
   const summaries = new Map(questions.map((q, i) => [q.key, summarize(q,
@@ -263,7 +262,7 @@ export function MarketsIndex() {
     const x = summaries.get(a.key)!, y = summaries.get(b.key)!;
     return x.rank - y.rank || Number((x.toT ?? 0n) - (y.toT ?? 0n));
   });
-  const closed = archived.filter(matches);
+  const closed = ended.filter(({ mk }) => matches(mk));
   const disconnected = readUnavailable(head);
   const unavailable = new Set(questions.filter((q, i) =>
     disconnected || (q.perp && readUnavailable(perpReads[i])) || (q.spot && readUnavailable(spotReads[i]))
@@ -325,12 +324,16 @@ export function MarketsIndex() {
 
       {closed.length > 0 && <section aria-labelledby="closed-markets" className="mt-10">
         <h2 id="closed-markets" className="text-lg font-semibold text-fg">Closed markets</h2>
-        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-fg-3">You can still reduce a position, release collateral or claim a payout.</p>
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-fg-3">These markets take no new positions. Each one moves to Resolution when its result is final.</p>
         <ul className="frame mt-4 divide-y divide-line bg-ground">
-          {[...closed.reduce((groups, mk) => groups.set(mk.title, [...(groups.get(mk.title) ?? []), mk]), new Map<string, MarketManifest[]>())]
+          {[...closed.reduce((groups, e) => groups.set(e.mk.title, [...(groups.get(e.mk.title) ?? []), e]), new Map<string, Ended[]>())]
             .map(([title, items]) => <ClosedQuestion key={title} title={title} items={items} />)}
         </ul>
       </section>}
+
+      {resolvedCount > 0 && <Link href="/resolution" className="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg">
+        {resolvedCount} resolved {resolvedCount === 1 ? "market" : "markets"}: see results and claim payouts <ArrowRight size={14} className="ui-nudge" aria-hidden />
+      </Link>}
 
       <p className="mt-10 max-w-2xl text-xs leading-relaxed text-fg-3">
         {readUnavailable(discovery) ? "Registry discovery is unavailable. Showing the last verified markets." : discovery.isPending ? "Checking the verified markets against the registry…" : "Showing markets in the verified deployment. New listings become tradable after their deployment manifest is verified and updated."}

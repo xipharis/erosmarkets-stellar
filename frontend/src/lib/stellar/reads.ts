@@ -2,8 +2,9 @@
 // The Stellar build's `@/lib/reads`: the same hooks and shapes as `lib/reads.ts`. A market and an account come from one
 // contract view at one ledger. "Block" means ledger, and a ledger is final as soon as it closes.
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookTicks } from "../book-depth";
+import type { OracleRecord } from "../market-place";
 import { latestLedger } from "./contracts";
 import { ensureDeployment } from "./deployment-check";
 import { readLiveSeries, type StellarSeries } from "./live-series";
@@ -81,6 +82,15 @@ export function useLiveSeries(engine: string, head: bigint | undefined): Stellar
   return result.engine === engine ? result.series : empty();
 }
 
+const oracleOptions = (id: string, engine?: string) => ({ queryKey: ["oracle-market", id, engine], queryFn: async () => { await ensureDeployment(); return readOracle(engine ?? id); } });
+
 export function useOracleMarket(id: `0x${string}`, engine?: string) {
-  return useQuery({ queryKey: ["oracle-market", id, engine], refetchInterval: 15000, queryFn: async () => { await ensureDeployment(); return readOracle(engine ?? id); } });
+  return useQuery({ ...oracleOptions(id, engine), refetchInterval: 15000 });
+}
+
+/** The oracle's state and outcome for several markets, in the order given. A final result is not read again. */
+export function useOracleRecords(items: { id: string; engine?: string }[]) {
+  const reads = useQueries({ queries: items.map((m) => ({ ...oracleOptions(m.id, m.engine),
+    refetchInterval: (q: { state: { data?: Awaited<ReturnType<typeof readOracle>> } }) => Number(q.state.data?.resolution.state) === 10 ? false as const : 30_000 })) });
+  return { loading: reads.some((q) => q.isLoading), records: reads.map((q): OracleRecord => q.data && { state: Number(q.data.resolution.state), outcome: Number(q.data.resolution.outcome) }) };
 }

@@ -21,9 +21,9 @@ const manifest = {
     const id = { market_id: new Uint8Array(Buffer.from(m.id as string, 'hex')) }
     const [market, vault] = await Promise.all([read(oracle.market(id)), read(native.vault(id))])
     if (market.engine !== at('engine') || vault.target !== at('engine')) throw new Error(`${slug} is bound to another engine`)
-    const spec = JSON.parse(readFileSync(join(ROOT, 'clients/ops/markets', `${slug}.json`), 'utf8')) as { short?: string; category?: string }
+    const spec = JSON.parse(readFileSync(join(ROOT, 'clients/ops/markets', `${slug}.json`), 'utf8')) as { short?: string; category?: string; archived?: boolean }
     return { slug, id: m.id as string, title: new TextDecoder().decode(market.listing.question), short: spec.short ?? slug, category: spec.category ?? 'Rehearsal',
-      dummy: m.dummy === true, tau: Number(market.listing.tau), listedAt: Number(market.listed_at), voidSecs: market.listing.void_secs, listingHash: hex(market.listing_hash), yes: vault.yes, no: vault.no,
+      dummy: m.dummy === true, archived: spec.archived === true, tau: Number(market.listing.tau), listedAt: Number(market.listed_at), voidSecs: market.listing.void_secs, listingHash: hex(market.listing_hash), yes: vault.yes, no: vault.no,
       depthNLots: (JSON.parse(m.indexRules as string) as { depthNLots: string }).depthNLots }
   })),
 }

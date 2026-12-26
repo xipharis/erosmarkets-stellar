@@ -24,7 +24,7 @@ test('an invalid stretch past the carry breaks the line and is bridged',()=>{
  // 60 s is held; 130 s is past the carry from the last valid reading at 0.
  const points=[point(0),point(60,0,false),point(130,0,false),point(140)];
  assert.deepEqual(priceSegments(points).map(s=>s.map(p=>p.t)),[[0,60],[140]]);
- assert.deepEqual(priceBridges(points).map(([a,b])=>[a.t,b.t]),[[0,140]]);
+ assert.deepEqual(priceBridges(points).map(([a,b])=>[a.t,b.t]),[[60,140]]);
  // A leading invalid reading has no price to hold.
  assert.deepEqual(priceSegments([point(0,0,false),point(5)]).map(s=>s.map(p=>p.t)),[[5]]);
 });
@@ -34,8 +34,8 @@ test('bridges span outages of any length but never malformed or reversed history
  assert.deepEqual(priceSegments([point(1),point(141)]).map(s=>s.map(p=>p.t)),[[1],[141]]);
  // A 52-minute outage is bridged too.
  assert.deepEqual(priceBridges([point(0),point(3120)]).map(([a,b])=>[a.t,b.t]),[[0,3120]]);
- // 10 -> 131 across an invalid reading is bridged.
- assert.deepEqual(priceBridges([point(10),point(50,0,false),point(131)]).map(([a,b])=>[a.t,b.t]),[[10,131]]);
+ // 10 -> 131 across an invalid reading is bridged from 50, where the held line stops.
+ assert.deepEqual(priceBridges([point(10),point(50,0,false),point(131)]).map(([a,b])=>[a.t,b.t]),[[50,131]]);
  // Readings inside the carry are already joined by the solid line: no bridge.
  assert.deepEqual(priceBridges([point(0),point(60),point(120)]),[]);
  // A malformed reading after the invalid one forgets the left end.
@@ -45,4 +45,13 @@ test('bridges span outages of any length but never malformed or reversed history
  // Exactly the 120 s carry across an invalid reading stays solid: no bridge.
  assert.deepEqual(priceBridges([point(0),point(60,0,false),point(120)]),[]);
  assert.deepEqual(priceSegments([point(0),point(60,0,false),point(120)]).map(s=>s.map(p=>p.t)),[[0,60,120]]);
+});
+test('the line never forks: a connector starts where the solid line stops',()=>{
+ // 25 December 2026, seconds after 13:51:09: orders ran out at 155 and a new price came at 230, 170 s after the last valid one at 60.
+ const points=[point(0),point(60),point(155,0,false),point(230,0.512),point(300,0.516)];
+ const solid=priceSegments(points), [[from,to]]=priceBridges(points);
+ assert.deepEqual(solid.map(s=>s.map(p=>[p.t,p.v])),[[[0,0.5],[60,0.5],[155,0.5]],[[230,0.512],[300,0.516]]]);
+ assert.deepEqual([[from.t,from.v],[to.t,to.v]],[[155,0.5],[230,0.512]]);
+ // A later invalid reading, past the carry, is not held, so the connector still starts at 155.
+ assert.deepEqual(priceBridges([point(60),point(155,0,false),point(200,0,false),point(230)]).map(([a,b])=>[a.t,b.t]),[[155,230]]);
 });

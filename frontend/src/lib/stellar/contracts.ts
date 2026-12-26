@@ -1,5 +1,6 @@
 // The deployment's contracts, reads that say which ledger they ran at, and the few plain RPC calls the app needs.
 import { connect, valueOf, type ContractName, type Signer } from "@eros/stellar-clients/contracts";
+import { lastLedger } from "@eros/stellar-clients/ledger";
 import { contracts, marketByEngine } from "@/config/deployment";
 import { PublicError } from "../public-error";
 import { fromHex } from "./read-shape";
@@ -44,8 +45,8 @@ export function closedLedger(sequence: bigint, timestamp: bigint): Ledger {
   return { number: sequence, timestamp, hash: ledgerId(sequence) };
 }
 export async function latestLedger(): Promise<Ledger> {
-  const l = await rpcCall<{ sequence: number; closeTime: string }>("getLatestLedger");
-  return closedLedger(BigInt(l.sequence), BigInt(l.closeTime));
+  const l = await lastLedger((method) => rpcCall(method));
+  return closedLedger(BigInt(l.sequence), l.time);
 }
 export async function ledgerAt(sequence: bigint): Promise<Ledger> {
   const known = times.get(sequence);

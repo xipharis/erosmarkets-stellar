@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version-file: .python-version }
+      - run: python3 -m pip install numpy==2.5.5 # docs/spec/verify_spec_vectors.py
       - run: reference/check.sh
 
   oracle:

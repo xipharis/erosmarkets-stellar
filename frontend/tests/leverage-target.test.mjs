@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { leverageLots, targetLeverageLots } from '../src/lib/leverage.ts';
+import { leverageLots, noTargetReason, targetLeverageLots } from '../src/lib/leverage.ts';
 
 const Q = 10n ** 24n; // per USDC
 const mark = 795n * 10n ** 15n; // 0.795
@@ -53,4 +53,23 @@ test('an open position needs a live mark and valid inputs', () => {
   assert.throws(() => targetLeverageLots({ equityQ: Q, positionLots: 1n, tick: 500, isBuy: true, leverage: 2 }), /live mark/);
   assert.throws(() => targetLeverageLots({ equityQ: 0n, positionLots: 1n, tick: 500, isBuy: true, leverage: 2, markWad: mark }), /Invalid/);
   assert.throws(() => targetLeverageLots({ equityQ: Q, positionLots: 1n, tick: 500, isBuy: true, leverage: 6, markWad: mark }), /Invalid/);
+});
+
+test('greyed leverage buttons say why: a light long, seen from the short side', () => {
+  // 50 claims at 0.526 are worth 26.30; on 268.77 USDC of equity that is 0.098x.
+  const p = { equityQ: 26_877n * Q / 100n, positionLots: 50_000n, markWad: 526n * 10n ** 15n };
+  const sizes = (isBuy, tick) => [1, 2, 3, 4, 5].map((leverage) => targetLeverageLots({ ...p, tick, isBuy, leverage }));
+  assert.deepEqual(sizes(false, 511), [0n, 0n, 0n, 0n, 0n]);
+  assert.match(noTargetReason({ ...p, sizes: sizes(false, 511), isBuy: false }), /^You already hold Long YES at about 0\.1×\. Short YES closes that position first/);
+  assert.equal(noTargetReason({ ...p, sizes: sizes(true, 541), isBuy: true }), undefined); // adding can still choose
+});
+
+test('the reason also covers a short, a full position and a tiny one, and stays silent when it cannot know', () => {
+  const none = [0n, 0n, 0n, 0n, 0n], markWad = 800n * 10n ** 15n;
+  // 100 claims short at 0.8 are worth 20 on the NO side: 0.5x on 40 USDC.
+  assert.match(noTargetReason({ sizes: none, positionLots: -100_000n, equityQ: 40n * Q, markWad, isBuy: true }), /hold Short YES at about 0\.5×\. Long YES closes/);
+  assert.match(noTargetReason({ sizes: none, positionLots: 100_000n, equityQ: 16n * Q, markWad, isBuy: true }), /already at about 5\.0×, the most/);
+  assert.match(noTargetReason({ sizes: none, positionLots: 1_000n, equityQ: 100n * Q, markWad, isBuy: false }), /under 0\.1×/);
+  for (const change of [{ positionLots: 0n }, { markWad: undefined }, { equityQ: 0n }, { sizes: [undefined, 0n, 0n, 0n, 0n] }, { sizes: [0n, 0n, 0n, 0n, 5n] }])
+    assert.equal(noTargetReason({ sizes: none, positionLots: 100_000n, equityQ: 40n * Q, markWad, isBuy: false, ...change }), undefined);
 });

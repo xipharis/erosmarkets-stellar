@@ -49,7 +49,8 @@ setInterval(() => {
 
 log('operator', 'started')
 await Promise.all([
-  loop('market', 15_000, cycle),
+  // Back to back: a trade is priced in by the cycle that starts after it.
+  loop('market', 3_000, cycle),
   loop('oracle', 15_000, resolve, { afterEnd: true }),
   // Every model call has its own timeout and up to three retries, so a slow answer is not a hang.
   loop('panel', 30_000, panel, { afterEnd: true, stuckMin: 45 }),

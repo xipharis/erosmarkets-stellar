@@ -34,7 +34,7 @@ export type MarketManifest = {
 };
 export const markets: MarketManifest[] = manifest.markets.map((m) => ({
   engine: `0x${m.id}`, marketId: `0x${m.id}`, listingHash: `0x${m.listingHash}`, deployBlock: 0n, title: m.title, short: m.short,
-  category: m.category, source: "Eros native", oracleMarketId: `0x${m.id}`, resolution: "ORACLE", fixture: m.dummy, role: "demo",
+  category: m.category, source: "Eros native", oracleMarketId: `0x${m.id}`, resolution: "ORACLE", fixture: m.dummy, role: "demo", archived: m.archived,
   stellar: { slug: m.slug, yes: m.yes, no: m.no, tau: m.tau, listedAt: m.listedAt, voidSecs: m.voidSecs, depthNLots: BigInt(m.depthNLots) },
 }));
 if (new Set(markets.map((m) => m.engine)).size !== markets.length) throw new Error("Duplicate market deployment.");

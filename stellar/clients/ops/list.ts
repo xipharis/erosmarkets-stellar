@@ -1,5 +1,5 @@
 // List one market from ops/markets/<slug>.json: its YES/NO tokens, the perp, the AXIS pairs and the reserve. Resumable.
-//   npx tsx ops/list.ts <slug> [hours until the scheduled end]
+//   npx tsx ops/list.ts <slug> [hours until the scheduled end, dummy markets only]
 import { Asset, Operation, rpc } from '@stellar/stellar-sdk'
 import { keccak_256 } from '@noble/hashes/sha3.js'
 import { sha256 } from '@noble/hashes/sha2.js'
@@ -11,8 +11,9 @@ import { indexRules } from '../src/index-rules.ts'
 import { ATOMS, PASSPHRASE, USDC_CONTRACT, XRF } from '../src/network.ts'
 import { buyUsdc, horizon, retry, run, server, submit, usdcAtoms } from './chain.ts'
 import { ROOT, keys, record, save, type Role } from './env.ts'
+import { endOf, feedOf } from './market-file.ts'
 
-const [slug, hours = '24.5'] = process.argv.slice(2)
+const [slug, hours] = process.argv.slice(2)
 if (!slug || !/^[a-z0-9-]+$/.test(slug)) throw new Error('usage: list.ts <slug> [hours]')
 const m = JSON.parse(readFileSync(join(ROOT, 'clients/ops/markets', `${slug}.json`), 'utf8'))
 const k = keys(), d = record()
@@ -38,7 +39,7 @@ if (!e.id) {
   const [latest, old] = await Promise.all([horizon.ledgers().order('desc').limit(1).call(), horizon.ledgers().order('desc').limit(200).call()])
   const a = latest.records[0]!, b = old.records.at(-1)!
   const pace = (Date.parse(a.closed_at) - Date.parse(b.closed_at)) / 1000 / (a.sequence - b.sequence)
-  const tau = now + Math.round(Number(hours) * 3600)
+  const tau = endOf(m, now, hours)
   Object.assign(e, { id: hex(sha256(utf8(`eros-stellar:${at('vault')}:${slug}`))), listedAt: now, tau, dummy: m.dummy === true,
     // A ledger that closes about half an hour before the end.
     ledger: a.sequence + Math.floor((tau - 1800 - now) / pace) })
@@ -56,7 +57,7 @@ const sourceId = sha256(utf8(`eros-stellar-index:${slug}`))
 Object.assign(e, { yes: sets.yes, no: sets.no, indexRules: index.text, indexRulesHash: hex(index.hash), indexSourceId: hex(sourceId) })
 save(d)
 
-const zero = new Uint8Array(32), ai = m.ai, f = m.feed
+const zero = new Uint8Array(32), ai = m.ai, f = feedOf(m, Number(e.ledger))
 const prompt = readFileSync(join(ROOT, '../oracle/src/panel/prompts/templates', `${ai.category}.txt`))
 const maps = (ai.models as string[]).map((x) => `{"breakpoints":[[0,0.49],[1,0.49]],"model":${JSON.stringify(x)}}`)
 const claim = readFileSync(join(ROOT, '../oracle/claim-template.txt'), 'utf8')
@@ -66,8 +67,8 @@ await step('listed', () => run(oracle.create_market({
   listing: {
     market_id: id, question: utf8(question), rules: utf8(m.rules), claim_template: utf8(claim), window_start: BigInt(e.listedAt as number), window_end: BigInt(tau), tau: BigInt(tau),
     group_id: zero, group_exclusive: false,
-    feed: f ? { tag: 'Source', values: [{ url_template: utf8(f.urlTemplate), url_param: utf8(String(e.ledger)), auth_ref: zero, final_path: utf8(f.finalPath),
-      final_value: utf8(String(e.ledger)), value_path: utf8(f.valuePath), value_type: 1, decimals: 0, op: f.op, target: utf8(f.target),
+    feed: f ? { tag: 'Source', values: [{ url_template: utf8(f.urlTemplate), url_param: utf8(f.urlParam), auth_ref: zero, final_path: utf8(f.finalPath),
+      final_value: utf8(f.finalValue), value_path: utf8(f.valuePath), value_type: f.valueType, decimals: f.decimals, op: f.op, target: utf8(f.target),
       buffer_secs: f.bufferSecs, l1_timeout_secs: f.l1TimeoutSecs }] } : { tag: 'None', values: undefined as never },
     allow_list: (m.evidenceHosts as string[]).map(utf8),
     ai: { model_id_hashes: (ai.models as string[]).map((x) => keccak_256(utf8(x))), prompt_hash: keccak_256(prompt), calibrator_hash: keccak_256(utf8(`[${maps.join(',')}]`)),
