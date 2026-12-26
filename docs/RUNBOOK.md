@@ -68,7 +68,12 @@ It prints the app's address. Leave out the `EROS_OPERATOR_KEYS` line to deploy o
 
 **After listing a market,** build and deploy both again: the images contain the deployment record and the market files.
 
-**Passkeys belong to the address of the site.** Choose the final domain before people create accounts: a passkey made on one domain does not work on another.
+**The domain.** The site is `eros.markets`, and its other names lead there (`frontend/next.config.ts`): a passkey made on one domain does not work on another. To connect a domain to a new environment:
+
+1. Deploy with `export EROS_DOMAIN=` (empty).
+2. Read the values with `az containerapp env show --resource-group eros-markets --name eros-markets --query "[properties.staticIp, properties.customDomainConfiguration.customDomainVerificationId]"`. At the registrar, point `A @` to the address and `CNAME www` to the app's own address, and set `TXT asuid` and `TXT asuid.www` to the verification id.
+3. Add both names with `az containerapp hostname add`. Create their certificates with `az containerapp env certificate create --validation-method HTTP` (`CNAME` for `www`), named `eros-markets` and `www-eros-markets`. This can take a few minutes.
+4. Deploy again without `EROS_DOMAIN`.
 
 **Check it.** `az containerapp logs show --resource-group eros-markets --name eros-markets-operator --follow` shows one JSON line per event. Azure asks the operator's `/health` every 30 seconds and restarts it when that answers 503:
 

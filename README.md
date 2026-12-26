@@ -11,13 +11,15 @@ The perpetual is priced from the event's own YES market on AXIS, so no outside p
 
 > Stellar **testnet** only. Test money and unaudited contracts. See [what is real and what is not](#what-is-real-and-what-is-not).
 
-## Start the demo
+## Try it
+
+**[eros.markets](https://eros.markets)** is live on Stellar testnet, with an operator that keeps prices moving. To run the app yourself:
 
 ```sh
 ./demo.sh        # needs Node 22.12+; then open http://localhost:3100
 ```
 
-No keys or configuration. Sign in with a **passkey** (Face ID, fingerprint or device PIN), a built-in test wallet or any Stellar wallet. Get test USDC in one click and trade against the contracts already on testnet. Prices move only while an operator runs; see [the runbook](docs/RUNBOOK.md).
+No keys or configuration. Sign in with a **passkey** (Face ID, fingerprint or device PIN), a built-in test wallet or any Stellar wallet. Get test USDC in one click and trade against the contracts already on testnet. The hosted operator moves the prices for a local app too; see [the runbook](docs/RUNBOOK.md).
 
 ## How it works
 
@@ -126,7 +128,7 @@ The market maker's claims paid 56.71 USDC in A and 60.18 USDC in B, out of 216.3
 | Layer 2 | Real model answers and signatures. Calibration is a placeholder, so it never settles alone |
 | Layer 3 | Real Tholos code (unaudited upstream) with **our own** test resolvers |
 | Risk settings | A synthetic test profile, not calibrated on market history |
-| Operator | One process run by the team, not hosted yet, so prices move only while we run it. A server would hold six of the 23 test keys ([runbook](docs/RUNBOOK.md#hosting-on-azure)). The market maker is ours |
+| Operator | One process run by the team on Azure. If it stops, prices stop. The server holds six of the 23 test keys ([runbook](docs/RUNBOOK.md#hosting-on-azure)). The market maker is ours |
 | Audit | None |
 
 ## Develop

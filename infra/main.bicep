@@ -3,6 +3,8 @@ param location string = resourceGroup().location
 @description('An existing Azure Container Registry in this resource group that holds both images.')
 param registryName string
 param tag string
+@description('The site\'s own domain. Empty until its DNS records and certificates exist (docs/RUNBOOK.md).')
+param domain string = ''
 
 @secure()
 @description('The operator\'s six keys, from stellar/clients/ops/operator-keys.ts. Empty leaves the operator as it is.')
@@ -29,6 +31,7 @@ var operatorSecrets = filter([
   { name: 'gemini-api-key', env: 'GEMINI_API_KEY', value: geminiApiKey }
   { name: 'groq-api-key', env: 'GROQ_API_KEY', value: groqApiKey }
 ], s => !empty(s.value))
+var hosts = empty(domain) ? [] : [domain, 'www.${domain}']
 var paid = !empty(x402FacilitatorApiKey)
 
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
@@ -90,7 +93,9 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
   properties: {
     environmentId: environment.id
     configuration: {
-      ingress: { external: true, targetPort: 3000, allowInsecure: false }
+      ingress: { external: true, targetPort: 3000, allowInsecure: false, customDomains: [for host in hosts: {
+        name: host, bindingType: 'SniEnabled', certificateId: resourceId('Microsoft.App/managedEnvironments/managedCertificates', name, replace(host, '.', '-'))
+      }] }
       registries: [{ server: registry.properties.loginServer, identity: identity.id }]
       secrets: paid ? [{ name: 'x402-facilitator-api-key', value: x402FacilitatorApiKey }] : []
     }

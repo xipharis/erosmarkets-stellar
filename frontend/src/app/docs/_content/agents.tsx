@@ -28,7 +28,7 @@ export const agents: DocGroup = {
         </> },
         { id: "example", title: "Example bot", body: <>
           <p>The repository has a complete bot. It creates a throwaway test account, buys a few cents of test USDC, pays for odds and evidence within a spending limit, and checks the evidence against the contracts.</p>
-          <Code>{"cd stellar/clients && npm ci\nnpx tsx examples/paid-data.ts http://localhost:3100"}</Code>
+          <Code>{"cd stellar/clients && npm ci\nnpx tsx examples/paid-data.ts https://eros.markets"}</Code>
           <p>In your own code, wrap <code>fetch</code> with <code>@x402/fetch</code> and the Stellar scheme:</p>
           <Code>{`import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { createEd25519Signer } from "@x402/stellar";
