@@ -31,7 +31,7 @@ At the start it looks on chain for the last transaction of its keeper and index 
 
 ## Hosting on Azure
 
-Nothing is hosted yet. `infra/main.bicep` describes both parts on Azure Container Apps: the app with a public address, and one operator without one. Run these commands from the repository root, with the Azure CLI. They use the files on this computer, committed or not.
+`infra/main.bicep` describes both parts on Azure Container Apps: the app with a public address, and one operator without one. Run these commands from the repository root, with the Azure CLI. They use the files on this computer, committed or not.
 
 ```sh
 az login
@@ -42,7 +42,13 @@ az acr build --registry $EROS_REGISTRY --image eros-app:$EROS_TAG --file fronten
 az acr build --registry $EROS_REGISTRY --image eros-operator:$EROS_TAG --file stellar/clients/Dockerfile .
 ```
 
-If the subscription may not run `az acr build`, use `docker build --platform linux/amd64`, `az acr login` and `docker push` instead.
+Some subscriptions, such as Azure for Students, may not run `az acr build` and answer `TasksOperationsNotAllowed`. Build here instead. This needs Docker with `buildx`:
+
+```sh
+az acr login --name $EROS_REGISTRY
+docker buildx build --platform linux/amd64 --push --file frontend/Dockerfile --tag $EROS_REGISTRY.azurecr.io/eros-app:$EROS_TAG .
+docker buildx build --platform linux/amd64 --push --file stellar/clients/Dockerfile --tag $EROS_REGISTRY.azurecr.io/eros-operator:$EROS_TAG .
+```
 
 **Deploy.** Stop every other operator first. The subshell keeps the secrets out of your shell, the command line and every file:
 
