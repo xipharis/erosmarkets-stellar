@@ -352,4 +352,8 @@ Environment variables: the demo needs none. [`frontend/.env.example`](frontend/.
   </tr>
 </table>
 
+## License
+
+[MIT](LICENSE). Third-party code is credited in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 <p align="center"><i>Built with ❤️ by Eros Markets, on Stellar</i></p>
