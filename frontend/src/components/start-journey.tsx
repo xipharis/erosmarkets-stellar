@@ -7,8 +7,8 @@ import { formatUnits, type Address } from "@/lib/hex";
 import { ArrowRight, Check } from "lucide-react";
 import { chainCopy, chain } from "@/config/chain";
 import { isSpotOnly } from "@/config/native";
-import { requestTestXlm, xlmBalance } from "@/lib/stellar/account";
-import { buyTestUsdc } from "@/lib/stellar/faucet";
+import { isContractAccount, requestTestXlm, xlmBalance } from "@/lib/stellar/account";
+import { getTestUsdc } from "@/lib/stellar/faucet";
 import { marketOptions, useHead, useTrader, type MarketSnapshot } from "@/lib/stellar/reads";
 import { useMarketList } from "@/lib/market-list";
 import { useTx } from "@/lib/stellar/tx";
@@ -43,7 +43,9 @@ export function StartJourney() {
   const target = perps.find((_, i) => { const d = reads[i]?.data as MarketSnapshot | undefined; return d && chipFor(d).label === "Trading"; }) ?? perps[0];
   const trader = useTrader((target?.engine ?? "0x0000000000000000000000000000000000000000") as Address, target ? owner.address : undefined, target ? block : undefined);
   const t = trader.data;
-  const xlm = useQuery({ queryKey: ["native-balance", owner.address], enabled: !!owner.address, refetchInterval: 10_000,
+  // A passkey account pays no fees itself, so it has nothing to fetch here.
+  const passkey = !!owner.address && isContractAccount(owner.address);
+  const xlm = useQuery({ queryKey: ["native-balance", owner.address], enabled: !!owner.address && !passkey, refetchInterval: 10_000,
     queryFn: async () => (await xlmBalance(owner.address!)) ?? null });
   const [funding, setFunding] = useState<{ busy: boolean; note?: string }>({ busy: false });
   async function fund() {
@@ -54,7 +56,7 @@ export function StartJourney() {
   }
 
   const loggedIn = owner.connected;
-  const xlmReady = loggedIn && !!xlm.data && xlm.data >= chainCopy.xlmReady;
+  const xlmReady = loggedIn && (passkey || (!!xlm.data && xlm.data >= chainCopy.xlmReady));
   const usdcReady = xlmReady && !!t && t.wallet + t.free + (t.account?.preview.cashQ ?? 0n) / 10n ** 18n >= 1_000000n;
   const funded = usdcReady && !!t?.traderId;
   const trading = funded && !!t?.account && t.account.preview.positionLots !== 0n;
@@ -62,16 +64,16 @@ export function StartJourney() {
 
   const steps: Step[] = [
     {
-      title: "Connect a wallet", done: loggedIn,
+      title: "Sign in with a passkey or a wallet", done: loggedIn,
       summary: owner.address ? `Connected as ${shortAddr(owner.address)}` : undefined,
       body: <>
-        <p>Connect a wallet you already have, such as Varial, xBull or Albedo. To try the app without installing anything, choose the test wallet: it makes a free testnet account in this browser.</p>
+        <p>Choose <span className="text-fg">Passkey</span> to sign in with your face, fingerprint or device PIN: no wallet to install and no seed phrase. You can also connect a wallet you already have, such as Varial, xBull or Albedo, or use the test wallet, which keeps a free testnet account in this browser.</p>
         <Button variant="primary" size="lg" arrow className="self-start" disabled={!login.ready} onClick={() => login.login()}>{login.label}</Button>
       </>,
     },
     {
       title: `Get ${chainCopy.testXlm} for fees`, done: xlmReady,
-      summary: xlm.data ? `${Number(formatUnits(xlm.data, chainCopy.xlmDecimals)).toFixed(2)} ${chainCopy.xlm} for fees` : undefined,
+      summary: passkey ? "Paid for you" : xlm.data ? `${Number(formatUnits(xlm.data, chainCopy.xlmDecimals)).toFixed(2)} ${chainCopy.xlm} for fees` : undefined,
       body: <>
         <p>Every transaction on {chainCopy.builtOn} needs a little {chainCopy.xlm}. {chainCopy.testXlm[0].toUpperCase() + chainCopy.testXlm.slice(1)} is free and has no value.</p>
         {owner.address && <p className="break-all rounded-md bg-panel px-3 py-2 tnum text-fg">{owner.address}</p>}
@@ -87,9 +89,9 @@ export function StartJourney() {
       title: `Get test ${symbol}`, done: usdcReady,
       summary: t ? `${atomsToUsdc(t.wallet + t.free, 2)} ${symbol} available` : undefined,
       body: <>
-        <p>{symbol} is the test dollar you trade with. It has no monetary value. One click swaps some of your test XLM for 1,000 on the Stellar test exchange.</p>
+        <p>{symbol} is the test dollar you trade with. It has no monetary value. One click swaps free test XLM for 1,000 on the Stellar test exchange.</p>
         <Button variant="primary" size="lg" arrow className="self-start" disabled={busy || !t || !owner.address}
-          onClick={() => owner.address && t && tx.run(owner.address, [buyTestUsdc(1000)])}>
+          onClick={() => owner.address && t && tx.run(owner.address, getTestUsdc(owner.address, 1000))}>
           {busy ? "Buying…" : `Get 1,000 ${symbol}`}
         </Button>
         <TxFeedback state={tx.state} />

@@ -11,7 +11,7 @@ import { PublicError } from "../public-error";
 import type { L2 } from "../spot-math";
 import { axisFill, axisLevels, axisOrderView, reservedSpend, type AxisRow } from "./axis-math";
 import { addressTopic, native, readEvents, symbolTopic } from "./chain-events";
-import { callOptions, type StellarCall } from "./calls";
+import { callOptions, type Party, type StellarCall } from "./calls";
 import { contract, latestLedger, marketId, readNow, usdcAtoms } from "./contracts";
 import { NotSent } from "./errors";
 import { readNative } from "./native";
@@ -83,17 +83,17 @@ async function pairNow(engine: string, side: Outcome) {
   if (vault.resolved || ledger.timestamp >= vault.scheduled_t) throw new NotSent("Trading in this market has ended.");
   return { pair: axisPair(axisContract, config, vault, side), ledger };
 }
-const classic = async (owner: string, call: AxisCall, now: bigint) => {
-  const server = new rpc.Server(RPC_URL), tx = axisTransaction(await server.getAccount(owner), NETWORK_PASSPHRASE, call, now, callOptions.fee);
+const classic = async (by: Party, call: AxisCall, now: bigint) => {
+  const server = new rpc.Server(RPC_URL), tx = axisTransaction(await server.getAccount(by.publicKey), NETWORK_PASSPHRASE, call, now, callOptions.fee);
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new NotSent(/balance|allowance/i.test(sim.error) ? "Not enough tokens for this order." : "AXIS refused this order. The book may have moved: refresh and try again.");
   return { classic: rpc.assembleTransaction(tx, sim).build() };
 };
 /** What AXIS may already move for this wallet, and what the wallet holds, in token units. Read from the latest ledger. */
-async function granted(owner: string, token: string) {
-  const server = new rpc.Server(RPC_URL), who = Address.fromString(owner).toScVal();
+async function granted(by: Party, token: string) {
+  const server = new rpc.Server(RPC_URL), who = Address.fromString(by.owner).toScVal();
   const read = async (fn: string, ...args: xdr.ScVal[]) => {
-    const tx = new TransactionBuilder(new Account(owner, "0"), { fee: "100", networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(60).addOperation(new Contract(token).call(fn, ...args)).build();
+    const tx = new TransactionBuilder(new Account(by.publicKey, "0"), { fee: "100", networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(60).addOperation(new Contract(token).call(fn, ...args)).build();
     const sim = await server.simulateTransaction(tx);
     if (rpc.Api.isSimulationError(sim) || !sim.result) throw new PublicError("Could not read your AXIS allowance. Try again.");
     return native(sim.result.retval) as bigint;
@@ -102,9 +102,9 @@ async function granted(owner: string, token: string) {
   return { allowance, balance };
 }
 /** AXIS keeps one allowance per token for all of a wallet's orders, so a new one must still cover what already rests. */
-async function allowanceFor(owner: string, selling: string, until: bigint, now: bigint, sequence: bigint) {
-  const [orders, chain] = await Promise.all([apiOrders([["owner", owner]]), granted(owner, selling)]);
-  const resting = orders.filter((o) => o.owner === owner && o.selling === selling);
+async function allowanceFor(by: Party, selling: string, until: bigint, now: bigint, sequence: bigint) {
+  const [orders, chain] = await Promise.all([apiOrders([["owner", by.owner]]), granted(by, selling)]);
+  const resting = orders.filter((o) => o.owner === by.owner && o.selling === selling);
   const last = resting.reduce((t, o) => Math.max(t, o.expires || Number.MAX_SAFE_INTEGER), Number(until));
   const ledgers = Math.min(MAX_ALLOWANCE_LEDGERS, Math.ceil((last - Number(now)) / 5) + 720);
   return { approveUntil: Number(sequence) + ledgers, reservedSpend: reservedSpend(resting.reduce((s, o) => s + o.amount, 0n), chain) };
@@ -113,19 +113,19 @@ async function allowanceFor(owner: string, selling: string, until: bigint, now: 
 const call = (label: string, build: StellarCall["build"]): StellarCall => ({ address: axisContract, functionName: "spot", label, build });
 /** Take what the book offers at `limitTick` or better, up to `lots`. Whatever cannot fill is dropped. */
 export const marketOrder = (engine: string, o: Outcome, buy: boolean, lots: bigint, limitTick: number, label: string) => call(label, async (by) => {
-  const { pair, ledger } = await pairNow(engine, o), now = ledger.timestamp, owner = by.publicKey;
-  const t: AxisTrade = { trader: owner, buy, kind: "ioc", lots, tick: limitTick, now, ...await allowanceFor(owner, buy ? pair.collateral : pair.outcome, pair.scheduledT, now, ledger.number) };
+  const { pair, ledger } = await pairNow(engine, o), now = ledger.timestamp;
+  const t: AxisTrade = { trader: by.owner, buy, kind: "ioc", lots, tick: limitTick, now, ...await allowanceFor(by, buy ? pair.collateral : pair.outcome, pair.scheduledT, now, ledger.number) };
   const orders = await axisQuote(AXIS_TESTNET_API, pair, t);
   if (!orders.length) throw new NotSent("Nobody is offering this size at your price right now. Try a smaller amount or a wider slippage.");
-  return classic(owner, axisTrade(pair, { ...t, orders }), now);
+  return classic(by, axisTrade(pair, { ...t, orders }), now);
 });
 /** Rest in the book at `tick` until it fills, is cancelled, or the market's event time. */
 export const limitOrder = (engine: string, o: Outcome, buy: boolean, tick: number, lots: bigint, label: string) => call(label, async (by) => {
-  const { pair, ledger } = await pairNow(engine, o), now = ledger.timestamp, owner = by.publicKey;
+  const { pair, ledger } = await pairNow(engine, o), now = ledger.timestamp;
   const nonce = BigInt(Date.now()) * 1000n + BigInt(crypto.getRandomValues(new Uint16Array(1))[0] % 1000);
-  return classic(owner, axisTrade(pair, { trader: owner, buy, kind: "limit", lots, tick, now, nonce, ...await allowanceFor(owner, buy ? pair.collateral : pair.outcome, pair.scheduledT, now, ledger.number) }), now);
+  return classic(by, axisTrade(pair, { trader: by.owner, buy, kind: "limit", lots, tick, now, nonce, ...await allowanceFor(by, buy ? pair.collateral : pair.outcome, pair.scheduledT, now, ledger.number) }), now);
 });
-export const cancelOrders = (ids: readonly bigint[], label: string) => call(label, async (by) => classic(by.publicKey, axisCancel(axisContract, by.publicKey, ids), (await latestLedger()).timestamp));
-export const split = (engine: string, atoms: bigint) => call("mint YES + NO", async (by) => ({ contract: await contract("native", by).split({ ...marketId(engine), owner: by.publicKey, receiver: by.publicKey, atoms }, callOptions) }));
-export const merge = (engine: string, atoms: bigint) => call("redeem pairs", async (by) => ({ contract: await contract("native", by).merge({ ...marketId(engine), owner: by.publicKey, receiver: by.publicKey, atoms }, callOptions) }));
-export const redeem = (engine: string, yes: bigint, no: bigint) => call("redeem YES/NO tokens", async (by) => ({ contract: await contract("native", by).redeem({ ...marketId(engine), owner: by.publicKey, receiver: by.publicKey, yes_atoms: yes, no_atoms: no }, callOptions) }));
+export const cancelOrders = (ids: readonly bigint[], label: string) => call(label, async (by) => classic(by, axisCancel(axisContract, by.owner, ids), (await latestLedger()).timestamp));
+export const split = (engine: string, atoms: bigint) => call("mint YES + NO", async (by) => ({ contract: await contract("native", by).split({ ...marketId(engine), owner: by.owner, receiver: by.owner, atoms }, callOptions) }));
+export const merge = (engine: string, atoms: bigint) => call("redeem pairs", async (by) => ({ contract: await contract("native", by).merge({ ...marketId(engine), owner: by.owner, receiver: by.owner, atoms }, callOptions) }));
+export const redeem = (engine: string, yes: bigint, no: bigint) => call("redeem YES/NO tokens", async (by) => ({ contract: await contract("native", by).redeem({ ...marketId(engine), owner: by.owner, receiver: by.owner, yes_atoms: yes, no_atoms: no }, callOptions) }));

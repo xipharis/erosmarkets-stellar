@@ -28,6 +28,6 @@ export const stepWorks = (name: OracleStep, engine: string) => readNow(step(name
 
 export const stepCall = (name: OracleStep, engine: string, label: string): StellarCall => ({ address: contracts.oracle.address, functionName: name, label, build: async (by) => ({ contract: await step(name, engine, by) }) });
 export const proposeCall = (engine: string, outcome: number, uri: string, evidence: string): StellarCall => ({ address: contracts.oracle.address, functionName: "proposePermissionless", label: "propose outcome",
-  build: async (by) => ({ contract: await contract("oracle", by).propose_permissionless({ ...marketId(engine), proposer: by.publicKey, outcome, uri: new TextEncoder().encode(uri), evidence_hash: fromHex(evidence) }, o) }) });
+  build: async (by) => ({ contract: await contract("oracle", by).propose_permissionless({ ...marketId(engine), proposer: by.owner, outcome, uri: new TextEncoder().encode(uri), evidence_hash: fromHex(evidence) }, o) }) });
 export const disputeCall = (assertionId: string): StellarCall => ({ address: contracts.venue.address, functionName: "dispute", label: "dispute this outcome",
-  build: async (by) => ({ contract: await contract("venue", by).dispute({ assertion_id: fromHex(assertionId), disputer: by.publicKey }, o) }) });
+  build: async (by) => ({ contract: await contract("venue", by).dispute({ assertion_id: fromHex(assertionId), disputer: by.owner }, o) }) });

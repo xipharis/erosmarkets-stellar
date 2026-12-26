@@ -1,9 +1,10 @@
 // Test USDC. Circle issues it on testnet; the network's own exchange sells it for free test XLM, so no faucet of ours is needed.
-import { Asset, BASE_FEE, Operation, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
-import { USDC } from "@eros/stellar-clients/network";
+import { Address, Asset, BASE_FEE, Contract, Operation, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
+import { assembleWithMargin, refusal } from "@eros/stellar-clients/contracts";
+import { USDC, USDC_CONTRACT } from "@eros/stellar-clients/network";
 import { deployment } from "@/config/deployment";
-import { formatXlm, xlmBalance } from "./account";
-import { VALID_SECONDS, type StellarCall } from "./calls";
+import { formatXlm, isContractAccount, xlmBalance } from "./account";
+import { VALID_SECONDS, callOptions, type StellarCall } from "./calls";
 import { rpcCall } from "./contracts";
 import { NotSent } from "./errors";
 import { HORIZON_URL, NETWORK_PASSPHRASE, RPC_URL } from "./network";
@@ -31,3 +32,19 @@ export const buyTestUsdc = (whole: number): StellarCall => ({ address: deploymen
   return { classic: new TransactionBuilder(account, { fee: String(fee), networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(VALID_SECONDS).addOperation(Operation.changeTrust({ asset: USDC }))
     .addOperation(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: `${most / 10_000_000n}.${(most % 10_000_000n).toString().padStart(7, "0")}`, destination: by.publicKey, destAsset: USDC, destAmount: usdc, path: [] })).build() };
 } });
+
+/**
+ * The exchange pays out only to ordinary accounts, so a passkey account's fee account buys the USDC and hands it over.
+ * It hands over everything it holds: if this step is interrupted, the next purchase delivers both.
+ */
+const deliverTestUsdc: StellarCall = { address: deployment.risk.collateralToken, functionName: "deliverTestUsdc", label: "deliver the USDC", build: async (by) => {
+  const server = new rpc.Server(RPC_URL), [source, held] = await Promise.all([server.getAccount(by.publicKey), server.getAssetBalance(by.publicKey, USDC, NETWORK_PASSPHRASE)]);
+  const move = new Contract(USDC_CONTRACT).call("transfer", Address.fromString(by.publicKey).toScVal(), Address.fromString(by.owner).toScVal(), nativeToScVal(BigInt(held.balanceEntry?.amount ?? 0), { type: "i128" }));
+  const tx = new TransactionBuilder(source, { fee: callOptions.fee, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(VALID_SECONDS).addOperation(move).build();
+  const sim = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(USDC_CONTRACT, sim.error);
+  return { classic: assembleWithMargin(tx, sim) };
+} };
+
+/** Every step of getting test USDC into `owner`'s hands, for one click. */
+export const getTestUsdc = (owner: string, whole: number): StellarCall[] => isContractAccount(owner) ? [buyTestUsdc(whole), deliverTestUsdc] : [buyTestUsdc(whole)];

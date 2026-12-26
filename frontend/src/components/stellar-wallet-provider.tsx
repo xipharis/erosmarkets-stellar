@@ -11,10 +11,13 @@ import { xBullModule } from "@creit-tech/stellar-wallets-kit/modules/xbull";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Address } from "@/lib/hex";
 import { NETWORK_ID, NETWORK_PASSPHRASE } from "@/lib/stellar/network";
+import { DISMISSED } from "@/lib/stellar/passkey/prompts";
+import { PasskeyModule } from "@/lib/stellar/passkey/wallet";
 import { assertSignedTransaction } from "@/lib/stellar/signed-transaction";
 import { TestWalletModule } from "@/lib/stellar/test-wallet";
 import { WalletSessionContext, type WalletSnapshot } from "./wallet-session";
 import { WalletDialog } from "./wallet-dialog";
+import { PasskeyDialog } from "./wallet-passkey";
 
 let started = false;
 function start() {
@@ -23,7 +26,7 @@ function start() {
   StellarWalletsKit.init({
     network: Networks.TESTNET,
     // The kit's own default list pulls in an incompatible adapter.
-    modules: [new TestWalletModule(), new VarialModule(), new xBullModule(), new AlbedoModule(), new LobstrModule(), new HanaModule(), new RabetModule()],
+    modules: [new PasskeyModule(), new TestWalletModule(), new VarialModule(), new xBullModule(), new AlbedoModule(), new LobstrModule(), new HanaModule(), new RabetModule()],
     authModal: { showInstallLabel: true, hideUnsupportedWallets: false },
     theme: {
       background: "var(--color-ground)", "background-secondary": "var(--color-panel)", "foreground-strong": "var(--color-fg)",
@@ -78,7 +81,7 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
     catch (e) {
       // The kit selects a wallet before it answers, so put the working one back.
       if (previous) StellarWalletsKit.setWallet(previous);
-      if (reason(e) !== CLOSED) setError(reason(e));
+      if (![CLOSED, DISMISSED].includes(reason(e))) setError(reason(e));
     }
     finally { setBusy(false); }
   }
@@ -105,5 +108,6 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
     error, open: () => { setError(null); if (address) dialog.current?.showModal(); else void connect(); }, disconnect, getSnapshot, signTransaction }}>
     {children}
     <WalletDialog dialogRef={dialog} address={address} wallet={wallet} busy={busy} error={error} onSwitch={connect} onDisconnect={disconnect} />
+    <PasskeyDialog />
   </WalletSessionContext.Provider>;
 }

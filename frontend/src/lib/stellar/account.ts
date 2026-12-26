@@ -1,6 +1,9 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { FRIENDBOT_URL, RPC_URL } from "./network";
 
 const STROOPS = 10_000_000n;
+/** A passkey account is a contract: no XLM of its own to pay fees with, and no trustlines. */
+export const isContractAccount = (address: string) => StrKey.isValidContract(address);
 
 /** XLM balance in stroops, or undefined when the account has not been created on testnet yet. */
 export async function xlmBalance(address: string): Promise<bigint | undefined> {

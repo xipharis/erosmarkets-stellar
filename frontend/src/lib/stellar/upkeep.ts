@@ -1,16 +1,16 @@
 // Work anyone may do for a market: hourly accounting, settlement and liquidation. The contracts decide what is due, so each
 // action is offered only when simulating it right now succeeds and would change something.
-import { valueOf, type Signer } from "@eros/stellar-clients/contracts";
+import { valueOf } from "@eros/stellar-clients/contracts";
 import { contracts } from "@/config/deployment";
-import { callOptions as o, type StellarCall } from "./calls";
+import { callOptions as o, type Party, type StellarCall } from "./calls";
 import { contract, marketId, readAt, readNow } from "./contracts";
 import type { MarketSnapshot } from "./market-snapshot";
 
 const PAGE = 32n;
 type Call = StellarCall & { build: NonNullable<StellarCall["build"]> };
-const call = (functionName: string, label: string, target: keyof typeof contracts, build: (by: Signer) => Promise<unknown>): Call =>
+const call = (functionName: string, label: string, target: keyof typeof contracts, build: (by: Party) => Promise<unknown>): Call =>
   ({ address: contracts[target].address, functionName, label, build: async (by) => ({ contract: await build(by) as never }) });
-const reader = { publicKey: undefined as unknown as string, signTransaction: undefined as unknown as Signer["signTransaction"] };
+const reader = {} as Party;
 
 /** Would this do anything now? A refused call and one that answers "nothing to do" both mean no. */
 async function works(c: Call): Promise<boolean> {
@@ -67,7 +67,7 @@ export async function liquidatable(engine: string, participants: number, scan: n
   return found;
 }
 export const liquidate = (engine: string, trader: number, lots: bigint, partner: number) => call("liquidate", `reduce account ${trader}`, "keeper", (by) =>
-  contract("keeper", by).liquidate({ keeper: by.publicKey, ...marketId(engine), trader, max_lots: lots, max_examinations: 3, partner }, o));
+  contract("keeper", by).liquidate({ keeper: by.owner, ...marketId(engine), trader, max_lots: lots, max_examinations: 3, partner }, o));
 
 export function reserveOptions(engine: string, owner: string | undefined, block: bigint) {
   return { queryKey: ["reserve", engine, owner] as const, refetchInterval: 4000, staleTime: 3500, queryFn: async () => {

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Check, Copy, LogOut, X } from "lucide-react";
-import { EXPLORER_URL, NETWORK_LABEL } from "@/lib/stellar/network";
+import { explorerAddress } from "@/config/chain";
+import { NETWORK_LABEL } from "@/lib/stellar/network";
 import { Button } from "./ui";
 import { WalletTools } from "./wallet-tools";
 
@@ -56,7 +57,7 @@ export function WalletDialog({ dialogRef, address, wallet, busy, error, onSwitch
       {address && wallet && <div className="p-4" aria-busy={busy}>
         <p className="text-sm font-medium">{wallet.name} <span className="font-normal text-fg-3">· {NETWORK_LABEL}</span></p>
         <div className="mt-3"><CopyValue value={address} label="address" /></div>
-        <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs underline">View on explorer ↗</a>
+        <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs underline">View on explorer ↗</a>
         <WalletTools key={address} address={address} walletId={wallet.id} close={close} reopen={() => dialogRef.current?.showModal()} />
         {error && <p role="alert" className="mt-3 break-words text-xs leading-relaxed text-signal-text">{error}</p>}
         <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">

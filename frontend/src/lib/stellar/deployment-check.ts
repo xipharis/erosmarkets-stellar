@@ -22,16 +22,20 @@ export function ensureNetwork(): Promise<void> {
   return network;
 }
 
-async function verify() {
-  await ensureNetwork();
+/** The code hash each contract runs now, by address. */
+export async function runningCode(addresses: string[]): Promise<Map<string, string>> {
   const { Address, Contract, rpc } = await import("@stellar/stellar-sdk");
-  const reviewed = Object.entries(contracts);
-  const { entries } = await new rpc.Server(RPC_URL).getLedgerEntries(...reviewed.map(([, c]) => new Contract(c.address).getFootprint()));
-  const running = new Map(entries.map((e) => {
+  const { entries } = await new rpc.Server(RPC_URL).getLedgerEntries(...addresses.map((a) => new Contract(a).getFootprint()));
+  return new Map(entries.map((e) => {
     if (e.val.type !== "contractData") return ["", ""];
     const { contract, val } = e.val.value, code = val.type === "scvContractInstance" ? val.value.executable : undefined;
     return [Address.fromScAddress(contract).toString(), code?.type === "contractExecutableWasm" ? code.wasmHash.toString() : ""];
   }));
+}
+
+async function verify() {
+  await ensureNetwork();
+  const reviewed = Object.entries(contracts), running = await runningCode(reviewed.map(([, c]) => c.address));
   for (const [name, c] of reviewed) if (running.get(c.address) !== c.wasm) throw new PublicError(`Deployment verification failed: the ${name} contract does not run the reviewed code.`);
 }
 

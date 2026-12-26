@@ -1,31 +1,33 @@
-// What each named action is on chain. Every call authorizes one owner, who is also the transaction's source account.
+// What each named action is on chain. Every call authorizes one owner.
 import type { Transaction, contract as sdk } from "@stellar/stellar-sdk";
 import type { Signer } from "@eros/stellar-clients/contracts";
 import { contracts, deployment, marketByEngine } from "@/config/deployment";
 import { contract, marketId } from "./contracts";
 import type { PlaceOrder } from "./trader-sdk";
 
+/** Who acts. `publicKey` sends the transaction; it is the owner too, except for a contract account, which cannot send one. */
+export type Party = Signer & { owner: string };
 export type Prepared = { contract: sdk.AssembledTransaction<unknown> } | { classic: Transaction };
 export type StellarCall = {
   address: string; functionName: string; args?: readonly unknown[]; label: string; account?: string; networkId?: number;
   /** Runs against the newest ledger just before signing; throws to stop the sequence. */
   validate?: (ledger: bigint) => Promise<void>;
   /** For actions with no name below: AXIS orders, oracle steps, buying test USDC. */
-  build?: (by: Signer) => Promise<Prepared>;
+  build?: (by: Party) => Promise<Prepared>;
 };
 /** Time to review and sign. After it the network refuses the transaction, so an unseen result is then a definite no. */
 export const VALID_SECONDS = 180;
 export const callOptions = { fee: "10000", timeoutInSeconds: VALID_SECONDS };
 
 type Tx = Promise<sdk.AssembledTransaction<unknown>>;
-export function prepare(c: StellarCall, by: Signer): Promise<Prepared> {
+export function prepare(c: StellarCall, by: Party): Promise<Prepared> {
   if (c.build) return c.build(by);
   const tx = named(c, by);
   if (!tx) return Promise.reject(new Error(`Not available on Stellar: ${c.functionName}`));
   return tx.then((t) => ({ contract: t }));
 }
-function named(c: StellarCall, by: Signer): Tx | undefined {
-  const owner = by.publicKey, args = c.args ?? [], atoms = (i: number) => BigInt(args[i] as bigint), o = callOptions;
+function named(c: StellarCall, by: Party): Tx | undefined {
+  const { owner } = by, args = c.args ?? [], atoms = (i: number) => BigInt(args[i] as bigint), o = callOptions;
   const vault = contract("vault", by), account = contract("account", by), trade = contract("trade", by);
   if (c.address === deployment.risk.collateralVault) switch (c.functionName) {
     case "deposit": return vault.deposit({ owner, atoms: atoms(0) }, o);

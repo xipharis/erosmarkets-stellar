@@ -1,5 +1,5 @@
 // Typed clients for one deployment. Reads need no signer; writes sign as `by`.
-import { Keypair, contract, rpc } from '@stellar/stellar-sdk'
+import { Keypair, contract, rpc, type Transaction } from '@stellar/stellar-sdk'
 import { Client as Vault } from './gen/eros_vault/index.ts'
 import { Client as Engine } from './gen/eros_engine/index.ts'
 import { Client as Trade } from './gen/eros_trade/index.ts'
@@ -32,16 +32,19 @@ export function connect<N extends ContractName>(name: N, contractId: string, by?
 
 /** Leave room for the state to change between simulation and execution: another order on the book costs a little more
  * compute, and a budget with no slack would fail the whole transaction. Within the network's per-transaction limits. */
-export function withMargin<T>(tx: contract.AssembledTransaction<T>): contract.AssembledTransaction<T> {
-  const sim = tx.simulation
-  if (!sim || !rpc.Api.isSimulationSuccess(sim) || !tx.built) return tx
+export function assembleWithMargin(tx: Transaction, sim: rpc.Api.SimulateTransactionSuccessResponse): Transaction {
   const r = sim.transactionData.build().resources
   sim.transactionData.setResources(Math.min(400_000_000, Math.ceil(r.instructions * 1.3) + 5_000_000), Math.min(200_000, r.diskReadBytes + 4_096),
     Math.min(132_096, r.writeBytes + 8_192))
   const fee = BigInt(sim.minResourceFee)
   sim.minResourceFee = String(fee + fee / 2n + 100_000n)
   sim.transactionData.setResourceFee(sim.minResourceFee)
-  tx.built = rpc.assembleTransaction(tx.built, sim).build()
+  return rpc.assembleTransaction(tx, sim).build()
+}
+export function withMargin<T>(tx: contract.AssembledTransaction<T>): contract.AssembledTransaction<T> {
+  const sim = tx.simulation
+  if (!sim || !rpc.Api.isSimulationSuccess(sim) || !tx.built) return tx
+  tx.built = assembleWithMargin(tx.built, sim)
   // The SDK signs with the resources it cached when the result was first read.
   const cache = tx as unknown as { simulationResult?: unknown; simulationTransactionData?: unknown }
   delete cache.simulationResult
@@ -55,13 +58,16 @@ export class ContractError extends Error {
   constructor(readonly code: string, readonly detail?: unknown) { super(code); this.name = 'ContractError' }
 }
 
+/** A failed simulation, named by the contract that was called. */
+export function refusal(contractId: string, error: string): ContractError {
+  const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1], names = errorNames.get(contractId)
+  return new ContractError(code ? names?.[Number(code)]?.message ?? `Contract error ${code}` : error.split('\n')[0]!.slice(0, 200))
+}
+
 /** The value a prepared call would return. A refusal becomes a ContractError carrying the contract's own error name. */
 export function valueOf<T>(tx: contract.AssembledTransaction<T>): Ok<T> {
   const refused = (tx.simulation as { error?: string } | undefined)?.error
-  if (refused) {
-    const code = /Error\(Contract, #(\d+)\)/.exec(refused)?.[1], names = errorNames.get(tx.options.contractId)
-    throw new ContractError(code ? names?.[Number(code)]?.message ?? `Contract error ${code}` : refused.split('\n')[0]!.slice(0, 200))
-  }
+  if (refused) throw refusal(tx.options.contractId, refused)
   return unwrap(tx.result)
 }
 /** Simulate a read and return its value. */

@@ -17,7 +17,7 @@ import { Button, cx } from "./ui";
 import { SelectionLine } from "./selection-line";
 import { FieldError, useFieldErrors, ReadError } from "./feedback";
 import { TxFeedback } from "./tx-feedback";
-import { buyTestUsdc } from "@/lib/stellar/faucet";
+import { getTestUsdc } from "@/lib/stellar/faucet";
 
 const MODES = ["Fund", "Release", "Withdraw"] as const;
 export function AccountActions({ engine, m, t, readUnavailable = false }: { engine: Address; m?: MarketSnapshot; t?: TraderSnapshot; readUnavailable?: boolean }) {
@@ -90,7 +90,7 @@ export function AccountActions({ engine, m, t, readUnavailable = false }: { engi
     </label>
     <p className="text-xs text-fg-3">Available: {t ? atomsToUsdc(available, 2) : "—"} {t?.assets.symbol ?? deployment.risk.collateralSymbol}</p>
     <Button size="lg" variant="primary" disabled={busy || !!blocker} onClick={submit}>{busy ? "Transaction pending…" : blocker || `${mode} collateral`}</Button>
-    {mode === "Fund" && t && t.wallet + t.free === 0n && <div className="grid gap-2"><Button disabled={busy || !readsReady} onClick={() => owner.address && tx.run(owner.address, [buyTestUsdc(1_000)])}>Get 1,000 test {t.assets.symbol}</Button><p className="text-xs text-fg-3">Test dollars with no monetary value, bought with your free test XLM on the Stellar test exchange.</p></div>}
+    {mode === "Fund" && t && t.wallet + t.free === 0n && <div className="grid gap-2"><Button disabled={busy || !readsReady} onClick={() => owner.address && tx.run(owner.address, getTestUsdc(owner.address, 1_000))}>Get 1,000 test {t.assets.symbol}</Button><p className="text-xs text-fg-3">Test dollars with no monetary value, bought with your free test XLM on the Stellar test exchange.</p></div>}
     {claimable && <Button size="lg" disabled={busy || !readsReady} onClick={() => owner.address && tx.run(owner.address, [{ ...ownerTrader(engine, owner.address).claim(), label: "claim settlement" }])}>Claim {atomsToUsdc(t!.account!.claimable)} {t?.assets.symbol ?? deployment.risk.collateralSymbol}</Button>}
     {t?.account?.claimed && !t.account.claimable && <p className="text-xs text-fg-3">Settlement claimed.</p>}
     {mode === "Release" && release.isError && <ReadError message="Could not check the available release amount." retry={() => { void release.refetch(); }} />}

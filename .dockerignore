@@ -1,8 +1,18 @@
-.git
+# Only what the two images copy. Everything else stays out, keys and .env files included.
+*
+!frontend
+!oracle/package.json
+!oracle/bun.lock
+!oracle/src
+!stellar/deployments
+!stellar/clients/package.json
+!stellar/clients/package-lock.json
+!stellar/clients/src
+!stellar/clients/ops
+frontend/tests
+**/node_modules
+**/.next
 **/.env
 **/.env.*
 **/*.keys.json
-**/node_modules
-**/.next
-**/target
-stellar/artifacts
+**/secrets*

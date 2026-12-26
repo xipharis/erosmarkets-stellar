@@ -4,7 +4,7 @@ import { lastLedger } from "@eros/stellar-clients/ledger";
 import { contracts, marketByEngine } from "@/config/deployment";
 import { PublicError } from "../public-error";
 import { fromHex } from "./read-shape";
-import { RPC_URL } from "./network";
+import { NETWORK_PASSPHRASE, RPC_URL } from "./network";
 
 export const contract = <N extends ContractName>(name: N, by?: Signer) => connect(name, contracts[name].address, by, RPC_URL);
 
@@ -57,10 +57,11 @@ export async function ledgerAt(sequence: bigint): Promise<Ledger> {
   return closedLedger(sequence, BigInt(l.ledgerCloseTime));
 }
 
-/** An account's USDC, in the contracts' six-decimal atoms. No trustline, or no account yet, means none. */
+/** An account's USDC, in the contracts' six-decimal atoms. No trustline, or no account yet, means none. A contract account's balance is kept by the USDC contract. */
 export async function usdcAtoms(owner: string): Promise<bigint> {
   const { StrKey, Keypair, rpc, xdr } = await import("@stellar/stellar-sdk");
   const { USDC, UNITS_PER_ATOM } = await import("@eros/stellar-clients/network");
+  if (StrKey.isValidContract(owner)) return BigInt((await new rpc.Server(RPC_URL).getAssetBalance(owner, USDC, NETWORK_PASSPHRASE)).balanceEntry?.amount ?? 0) / UNITS_PER_ATOM;
   if (!StrKey.isValidEd25519PublicKey(owner)) return 0n;
   const key = xdr.LedgerKey.trustline(new xdr.LedgerKeyTrustLine({ accountId: Keypair.fromPublicKey(owner).xdrAccountId(), asset: USDC.toTrustLineXDRObject() }));
   const entry = (await new rpc.Server(RPC_URL).getLedgerEntries(key)).entries[0]?.val;

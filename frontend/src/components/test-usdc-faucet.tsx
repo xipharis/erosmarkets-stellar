@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Address } from "@/lib/hex";
 import { deployment } from "@/config/deployment";
 import { usdcAtoms } from "@/lib/stellar/contracts";
-import { buyTestUsdc } from "@/lib/stellar/faucet";
+import { getTestUsdc } from "@/lib/stellar/faucet";
 import { useTx } from "@/lib/stellar/tx";
 import { atomsToUsdc } from "@/lib/units";
 import { useOwner } from "@/components/wallet";
@@ -25,7 +25,7 @@ export function TestUsdcFaucet({ address, xlmAtoms, close, reopen }: { address: 
   async function buy(whole: number) {
     // The wallet's confirmation prompt cannot appear above an open modal dialog.
     close();
-    try { await tx.run(address, [buyTestUsdc(whole)]); }
+    try { await tx.run(address, getTestUsdc(address, whole)); }
     finally { void balance.refetch(); reopen(); }
   }
   return <div className="mt-4 border-t border-line pt-4" aria-label={`${symbol} faucet`}>
@@ -33,7 +33,7 @@ export function TestUsdcFaucet({ address, xlmAtoms, close, reopen }: { address: 
       <span className="label text-fg-2">{symbol} faucet</span>
       <span className="tnum text-xs">Wallet: {balance.data !== undefined ? `${atomsToUsdc(balance.data)} ${symbol}` : balance.isPending ? "Reading…" : "unavailable"}</span>
     </div>
-    <p className="mt-2 text-xs text-fg-3">Test dollars with no monetary value, bought with your free test XLM on the Stellar test exchange.</p>
+    <p className="mt-2 text-xs text-fg-3">Test dollars with no monetary value, bought with free test XLM on the Stellar test exchange.</p>
     <div className="mt-3 grid grid-cols-2 gap-2">
       {AMOUNTS.map((whole) => <Button key={whole} disabled={busy || !!blocker} onClick={() => buy(whole)}>Get {whole.toLocaleString()} {symbol}</Button>)}
     </div>

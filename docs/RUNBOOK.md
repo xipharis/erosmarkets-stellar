@@ -17,6 +17,8 @@ Use Stellar testnet for every step. A new deployment first needs `stellar/script
 until npx tsx ops/operator.ts >> operator.jsonl; do sleep 5; done
 ```
 
+At the start it looks on chain for the last transaction of its keeper and index accounts and waits until that is 90 seconds old. So a restart after a crash takes about two minutes, and a second operator waits and logs why until the first one stops. `EROS_TAKEOVER=1` skips the check. It does not see an operator that has no open market, or two that start in the same moment.
+
 **The market says reduce-only after a jump.** The index moved more than 0.10 in five minutes. The mark, new leverage and mark-based liquidation stop. Check that the move is real, then run `npx tsx ops/monitor.ts <slug> clear`. `restrict` does the opposite by hand.
 
 **No mark price.** The operator is down, or the YES book on AXIS is too thin or too wide. It recovers one to two minutes after prices return.
@@ -26,3 +28,50 @@ until npx tsx ops/operator.ts >> operator.jsonl; do sleep 5; done
 **One AI model abstains.** The log names the reason: a provider error, or an answer that was not pure JSON. The other two still count, and the committee decides.
 
 **Rent.** Contract storage expires. The operator renews it early; `npx tsx ops/renew.ts` does it once.
+
+## Hosting on Azure
+
+Nothing is hosted yet. `infra/main.bicep` describes both parts on Azure Container Apps: the app with a public address, and one operator without one. Run these commands from the repository root, with the Azure CLI. They use the files on this computer, committed or not.
+
+```sh
+az login
+az group create --name eros-markets --location <region>
+export EROS_REGISTRY=<a globally unique name, letters and digits> EROS_TAG=$(date +%Y%m%d%H%M)
+az acr create --resource-group eros-markets --name $EROS_REGISTRY --sku Basic
+az acr build --registry $EROS_REGISTRY --image eros-app:$EROS_TAG --file frontend/Dockerfile .
+az acr build --registry $EROS_REGISTRY --image eros-operator:$EROS_TAG --file stellar/clients/Dockerfile .
+```
+
+If the subscription may not run `az acr build`, use `docker build --platform linux/amd64`, `az acr login` and `docker push` instead.
+
+**Deploy.** Stop every other operator first. The subshell keeps the secrets out of your shell, the command line and every file:
+
+```sh
+( set -a; . ./.env; . frontend/.env.local; set +a
+  export EROS_OPERATOR_KEYS=$(cd stellar/clients && npx tsx ops/operator-keys.ts)
+  az deployment group create --resource-group eros-markets --parameters infra/main.bicepparam --query properties.outputs.url.value --output tsv )
+```
+
+It prints the app's address. Leave out the `EROS_OPERATOR_KEYS` line to deploy only the app; an operator that already runs then stays as it is. For a new version, set a new `EROS_TAG`, build both images and deploy again.
+
+| Secret | Part | Meaning |
+|---|---|---|
+| `EROS_OPERATOR_KEYS` | operator, required | six keys: `keeper`, `index`, `maker`, `attestor`, `reporter1`, `reporter2`. The operator refuses to start with fewer, others or more |
+| `CREDITED_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | operator | without all three the AI panel does not run; the rest does |
+| `X402_FACILITATOR_API_KEY` | app | without it the paid data for agents is off |
+
+**After listing a market,** build and deploy both again: the images contain the deployment record and the market files.
+
+**Passkeys belong to the address of the site.** Choose the final domain before people create accounts: a passkey made on one domain does not work on another.
+
+**Check it.** `az containerapp logs show --resource-group eros-markets --name eros-markets-operator --follow` shows one JSON line per event. Azure asks the operator's `/health` every 30 seconds and restarts it when that answers 503:
+
+```json
+{"ok":true,"state":"running","lastSuccessSecondsAgo":{"market":12,"oracle":4,"panel":21,"rent":3600}}
+```
+
+`ok` means a market cycle finished in the last five minutes. After a start it says `starting` for up to ten minutes, and `stale` comes with status 503.
+
+**Stop the operator.** `az containerapp delete --resource-group eros-markets --name eros-markets-operator`. Deploying again brings it back; the panel's evidence stays in the storage account.
+
+**Replace the key secret.** Deploy again. This changes what the server holds, not which keys the contracts accept. If a key leaks, stop the operator first. `index` is fixed in each market when it is listed, and `attestor` and the reporters in the oracle's trust set, so those need a new trust set and new listings. `keeper` and `maker` are ordinary accounts.

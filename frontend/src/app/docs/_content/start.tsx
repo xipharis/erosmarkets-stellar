@@ -116,12 +116,13 @@ export const gettingStarted: DocGroup = {
       sections: [
         { id: "guided", title: "Guided setup", body: <p>The <Link href="/start">Start</Link> page walks through the steps below and marks each one complete as it detects the result on chain. The steps can also be performed manually, as described here.</p> },
         { id: "prerequisites", title: "Prerequisites", body: <ul>
-          <li>A Stellar wallet such as Varial, xBull, Albedo or LOBSTR, or the built-in test wallet.</li>
-          <li>Test XLM for transaction fees. The Start page and the wallet menu request it for you.</li>
+          <li>A device with a passkey (Face ID, fingerprint or PIN), a Stellar wallet such as Varial, xBull, Albedo or LOBSTR, or the built-in test wallet.</li>
+          <li>Test XLM for transaction fees. The Start page and the wallet menu request it for you. Passkey accounts do not need any.</li>
         </ul> },
         { id: "log-in", title: "1. Connect a wallet", body: <>
           <p>Select <strong>Connect wallet</strong> in the header and choose one:</p>
           <ul>
+            <li><strong>Passkey.</strong> Nothing to install and no seed phrase. Your face, fingerprint or device PIN creates a Stellar testnet account and confirms each transaction.</li>
             <li><strong>Test wallet.</strong> Nothing to install. It creates a free testnet account in this browser and signs without prompts.</li>
             <li><strong>Existing wallet.</strong> Pick it from the list and approve the connection request. Every transaction is confirmed in the wallet.</li>
           </ul>
@@ -148,15 +149,22 @@ export const gettingStarted: DocGroup = {
     {
       slug: "wallets",
       title: "Wallets",
-      summary: "Supported wallets, the test wallet, and how transactions are signed.",
+      summary: "Passkeys, supported wallets, the test wallet, and how transactions are signed.",
       sections: [
         { id: "wallet-types", title: "Wallet types", body: <>
           <p>Wallets connect through <a href="https://stellarwalletskit.dev" target="_blank" rel="noreferrer">Stellar Wallets Kit</a>.</p>
           <Table rows={[
             ["Type", "Where the key is", "Notes"],
             ["Your own wallet", "In the wallet", "Every transaction is confirmed in the wallet"],
+            ["Passkey", "In your device or password manager", "Test network only; every transaction is confirmed with your face, fingerprint or PIN"],
             ["Test wallet", "Unencrypted in this browser", "Test network only; signs without prompts; for trying the app"],
           ]} />
+        </> },
+        { id: "passkeys", title: "Passkey accounts", body: <>
+          <p>A passkey account is a smart contract on Stellar that obeys one passkey. Its code is <a href="https://github.com/OpenZeppelin/stellar-contracts" target="_blank" rel="noreferrer">OpenZeppelin&apos;s smart account</a>, and the app talks to it through <a href="https://github.com/stellar/smart-account-kit" target="_blank" rel="noreferrer">smart-account-kit</a>. The passkey signs one action at a time, and each signature expires within minutes.</p>
+          <p>A contract cannot send its own transactions. A throwaway testnet account in this browser sends them and pays the fees. It has no rights over the passkey account, so it cannot move your funds. If it is lost, the app makes another.</p>
+          <p>If your passkey syncs to another device, choose <strong>Use a passkey I already have</strong> there. A passkey only works at the web address where it was created.</p>
+          <Note tone="warn">The passkey is the only key to the account. If you delete it, nobody can recover the account. The account software and its client have not had a full public audit, and Eros uses them on the test network only.</Note>
         </> },
         { id: "multiple", title: "Changing wallets", body: <>
           <p>Choose <strong>Use another wallet</strong> in the wallet menu. Balances, positions and orders belong to the connected address, so changing wallets does not move funds or positions.</p>

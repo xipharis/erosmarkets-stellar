@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Address, Hash } from "@/lib/hex";
 import { chain } from "@/config/chain";
 import { useWalletSession } from "@/components/wallet-session";
+import { isContractAccount } from "./account";
 import { recordFlow, ledgerFlow } from "../money-ledger";
 import { lockWalletTransaction } from "../transaction-lock";
 import { createWalletGuard } from "../wallet-safety";
@@ -13,6 +14,8 @@ import { ensureDeployment } from "./deployment-check";
 import { NotSent, revertMessage } from "./errors";
 import type { Landed } from "./send";
 import type { OrderSummary } from "./order-summary";
+import { feePayer } from "./passkey/fee-payer";
+import { DISMISSED } from "./passkey/prompts";
 export { revertMessage } from "./errors";
 export { summarizeOrder } from "./order-summary";
 
@@ -50,9 +53,10 @@ export function useTx() {
       for (const c of steps) if (c.account && c.account !== account) throw new Error("Transaction belongs to a different wallet or network.");
       set({ status: "pending", step: "Checking the contracts" });
       const [{ sendCall }] = await Promise.all([import("./send"), ensureDeployment()]);
+      const payer = isContractAccount(account) ? await feePayer.ready() : account;
       for (const c of steps) {
         step = c.label; hash = undefined;
-        landed = await sendCall(c, { owner: account, sign: signTransaction, assertCurrent: guard.assertCurrent, onStep: (s) => {
+        landed = await sendCall(c, { owner: account, payer, sign: signTransaction, assertCurrent: guard.assertCurrent, onStep: (s) => {
           phase = s.phase; hash = s.hash as Hash | undefined;
           set(s.hash ? { status: "sent", hash: s.hash as Hash, step: s.step } : { status: "pending", step: s.step });
         } });
@@ -67,7 +71,8 @@ export function useTx() {
       end = { status: "done", hash: landed.hash as Hash, ...(summarize ? summarize(landed.events) : { summary: `${step} confirmed`, tone: "neutral" }) };
     } catch (e) {
       const sent = e instanceof NotSent ? undefined : hash;
-      end = { status: "error", message: revertMessage(e), ...(sent ? { hash: sent } : {}), ...(step ? { step, phase } : {}), ...(completed.length ? { completed } : {}) };
+      // Closing the passkey prompt is a decision, not a failure.
+      end = (e as Error).message === DISMISSED && !completed.length ? { status: "idle" } : { status: "error", message: revertMessage(e), ...(sent ? { hash: sent } : {}), ...(step ? { step, phase } : {}), ...(completed.length ? { completed } : {}) };
     } finally {
       unlock?.();
       running.current = false;
