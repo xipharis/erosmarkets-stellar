@@ -21,7 +21,7 @@ Twelve months, a lot of new tracks. Here is what landed on Stellar this year:
 - **Better data.** RedStone, Pyth and Chainlink joined Reflector as price oracles.
 - **More to plug into.** Curve, Sushi, AXIS, Zenex and Templar launched, and Blend shipped v2.1.
 - **Smoother building.** Smart Account Kit, OpenZeppelin Contracts v0.8, Stellar Registry, Scaffold Stellar, and AI dev tools like Stellar Skills and the Raven MCP server.
-- **Wider reach.** Freighter became Varial, and MetaMask made Stellar a default network.
+- **Wider reach.** Freighter became Varial.
 
 ## Build Objective
 
