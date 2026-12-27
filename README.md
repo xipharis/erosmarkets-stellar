@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#key-features">Features</a> &middot;
+  <a href="#market">Market</a> &middot;
   <a href="#architecture-and-user-flow">Architecture</a> &middot;
   <a href="#contracts-on-testnet">Contracts</a> &middot;
   <a href="#proof-on-chain">Proof on chain</a> &middot;
@@ -66,6 +67,42 @@ Prices refresh about twice a minute. They pause for about two minutes at the sta
 - **Leverage winds down on a fixed schedule**: 12.5 hours before the scheduled end, new positions must be fully backed. At 12 hours every account must be. In the last hour you can only reduce. Then trading stops. The full-backing check doesn't need a price, so it still works if the price feed goes quiet.
 - **Liquidation tries the gentle options first**: we first try to match two accounts that both need closing, then sell into the book. Only if an account's equity has hit zero do we move the whole thing into the reserve. Thin liquidity on its own is never a reason to take someone's account.
 - **Settlement doesn't get stuck**: the oracle's halt and settle calls do a fixed amount of work. Payouts are prepared in small batches afterwards, and each trader claims exactly once. If no result arrives in time, the market settles INVALID at its average index price over the last 24 hours, or at 0.50 if that window is incomplete.
+
+## Market
+
+**Who we're building for first:** active prediction market traders who trade how the odds *move* around a scheduled event, such as a US inflation release, and often get out before the result.
+
+### Why not just buy YES?
+
+Buying YES ties up the full price of every claim. If you expect the odds to go from 50% to 60%, you lock up $50 to make $10. Here is the same $50 at an entry price of 0.50, before funding and premium:
+
+| | Buy YES | 3× long on Eros |
+|---|---|---|
+| **Claims held** | 100 | 300 |
+| **Odds move to 0.60** | +$10 | +$30 |
+| **Odds move to 0.40** | −$10 | −$30, and you may be liquidated on the way |
+
+The trade-off is real. Leverage shrinks as the end approaches (3× is only available more than a week out), and your size is limited by the book and the reserve. The table shows the idea, not today's limits: with a 300 USDC reserve per live market, one account can open about 18 claims at 3×. A position of 300 needs a reserve of at least 5,000 USDC.
+
+**Eros is for trading the move before the result. To hold through the result, buy the token.**
+
+### Is there demand?
+
+- **Prediction markets are large**: Polymarket's 2026 volume is [reported at about $38.2 billion](https://predictionnews.com/story/polymarket-2026-volume-hits-38-2-billion-as-roughly-70-of-users-post-losses).
+- **Traders have paid for leverage on an event**: on dYdX's TRUMPWIN market, annualised funding went from a default of 10.95% to [above 86% on election night](https://app.blockworks.com/report/leverage-in-predictions-markets).
+- **The jump is still an open problem**: a [2026 study](https://arxiv.org/html/2605.10400) replayed one week of Polymarket data. Halting trading before the end cut final-hour liquidations by 80%, but accounts still ended up short at resolution.
+
+### Why Stellar
+
+The YES and NO tokens trade on AXIS, so the perpetual takes its price from a market on the same chain. Collateral is USDC, and a passkey is enough to start.
+
+### How we get to users
+
+1. Run a few testnet markets on scheduled data releases and collect feedback from active traders.
+2. Get an audit, calibrate the risk settings on market history, and replace the test resolvers and keys.
+3. Only then consider mainnet, starting with low caps.
+
+Trading fees are fixed at zero in the deployed contracts. The risk engine already has the accounting for them, so a later version could use fees to pay for operation and the reserve.
 
 ## Architecture and User Flow
 
