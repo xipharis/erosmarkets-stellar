@@ -16,6 +16,7 @@ import { PasskeyModule } from "@/lib/stellar/passkey/wallet";
 import { assertSignedTransaction } from "@/lib/stellar/signed-transaction";
 import { TestWalletModule } from "@/lib/stellar/test-wallet";
 import { WalletSessionContext, type WalletSnapshot } from "./wallet-session";
+import { ConfirmDialog } from "./wallet-confirm";
 import { WalletDialog } from "./wallet-dialog";
 import { PasskeyDialog } from "./wallet-passkey";
 
@@ -109,5 +110,6 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
     {children}
     <WalletDialog dialogRef={dialog} address={address} wallet={wallet} busy={busy} error={error} onSwitch={connect} onDisconnect={disconnect} />
     <PasskeyDialog />
+    <ConfirmDialog />
   </WalletSessionContext.Provider>;
 }

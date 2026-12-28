@@ -49,9 +49,8 @@ export async function sendCall(c: StellarCall, ctx: SendContext): Promise<Landed
     ctx.onStep({ phase: "preflight", step: `Simulating ${c.label}` });
     const tx = await build(c, ctx), unsigned = tx.toXDR();
     ctx.assertCurrent();
-    const where = ctx.payer === ctx.owner ? "in your wallet" : "with your passkey";
-    ctx.onStep({ phase: "signature", step: ctx.payer !== ctx.owner && !needsOwner(tx) ? `Sending ${c.label}`
-      : attempt === 1 ? `Confirm ${c.label} ${where}` : `The market moved before ${c.label} was recorded, so nothing changed. Confirm the updated transaction ${where}` });
+    const where = ctx.payer === ctx.owner ? "in your wallet" : needsOwner(tx) ? "with your passkey" : "in the popup";
+    ctx.onStep({ phase: "signature", step: attempt === 1 ? `Confirm ${c.label} ${where}` : `The market moved before ${c.label} was recorded, so nothing changed. Confirm the updated transaction ${where}` });
     const signed = TransactionBuilder.fromXDR(assertSignedTransaction(unsigned, await ctx.sign(unsigned), ctx.owner), NETWORK_PASSPHRASE) as Transaction;
     ctx.assertCurrent();
     const { hash, result: r } = await submit(server, signed, c.label, (h) => ctx.onStep({ phase: "confirmation", step: `${c.label}: waiting for the ledger`, hash: h }));

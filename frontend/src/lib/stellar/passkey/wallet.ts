@@ -3,6 +3,7 @@ import { StrKey, Transaction, TransactionBuilder, rpc } from "@stellar/stellar-s
 import type { ModuleInterface } from "@creit-tech/stellar-wallets-kit/types";
 import { latestLedger } from "../contracts";
 import { NETWORK_PASSPHRASE, RPC_URL } from "../network";
+import { confirmed, signingPrompts, type ConfirmSigning } from "../signing-prompt";
 import type { PasskeyAccounts } from "./accounts";
 import { authorizeWith, calledContract, invocation } from "./auth-entries";
 import { feePayer, type FeePayer } from "./fee-payer";
@@ -18,7 +19,7 @@ const load = () => loaded ??= import("./accounts").then((m) => new m.PasskeyAcco
 
 /**
  * Sign in with a face, a fingerprint or a device PIN. The account is a contract that obeys one passkey. The passkey signs
- * the action itself; the fee account in this browser wraps and sends it.
+ * the action itself; the fee account in this browser wraps and sends it. Both sign only after the user's yes.
  */
 export class PasskeyModule implements ModuleInterface {
   moduleType = "HOT_WALLET" as ModuleInterface["moduleType"];
@@ -27,7 +28,8 @@ export class PasskeyModule implements ModuleInterface {
   productUrl = "https://passkeys.dev/device-support/";
   productIcon = ICON;
 
-  constructor(private readonly accounts: () => Promise<Accounts> = load, private readonly prompts: PasskeyPrompts = passkeyPrompts, private readonly payer: FeePayer = feePayer) {}
+  constructor(private readonly accounts: () => Promise<Accounts> = load, private readonly prompts: PasskeyPrompts = passkeyPrompts, private readonly payer: FeePayer = feePayer,
+    private readonly confirm: ConfirmSigning = signingPrompts.ask) {}
 
   async isAvailable() { return typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window; }
 
@@ -44,6 +46,7 @@ export class PasskeyModule implements ModuleInterface {
     const owner = opts.address, tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
     if (!owner || !StrKey.isValidContract(owner)) throw new Error("Connect a passkey account before continuing.");
     if (!(tx instanceof Transaction)) throw new Error("A passkey only signs a single contract call.");
+    await confirmed(xdr, owner, this.confirm);
     // Without a contract call this is the fee account's own business, such as buying test USDC.
     return { signedTxXdr: this.payer.sign(invocation(tx) ? await this.authorized(tx, owner) : tx), signerAddress: owner };
   }

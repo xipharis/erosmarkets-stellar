@@ -49,7 +49,7 @@ function resources(label: string, xdr: string) {
 export function passkeyWallet(device = new SoftwarePasskey()) {
   const kept = new Map<string, string>(), payer = new FeePayer(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } }));
   const accounts = new PasskeyAccounts(payer, { storage: new MemoryStorage(), webAuthn: device, rpId: RP_ID, allowedOrigins: [ORIGIN] });
-  const wallet = new PasskeyModule(async () => accounts, { connect: (_, act) => act({ kind: "create" }, () => {}), retry: async () => false }, payer);
+  const wallet = new PasskeyModule(async () => accounts, { connect: (_, act) => act({ kind: "create" }, () => {}), retry: async () => false }, payer, async () => true);
   const log: string[] = [], used: NonNullable<ReturnType<typeof resources>>[] = [];
   after(() => { console.log(log.join("\n")); console.table(used); });
   return { accounts, device, payer, used, connect: async () => { const { address } = await wallet.getAddress(); log.push(`account ${address}, fees paid by ${await payer.ready()}`); return address; },

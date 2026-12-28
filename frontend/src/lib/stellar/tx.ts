@@ -16,6 +16,7 @@ import type { Landed } from "./send";
 import type { OrderSummary } from "./order-summary";
 import { feePayer } from "./passkey/fee-payer";
 import { DISMISSED } from "./passkey/prompts";
+import { DECLINED } from "./signing-prompt";
 export { revertMessage } from "./errors";
 export { summarizeOrder } from "./order-summary";
 
@@ -71,8 +72,8 @@ export function useTx() {
       end = { status: "done", hash: landed.hash as Hash, ...(summarize ? summarize(landed.events) : { summary: `${step} confirmed`, tone: "neutral" }) };
     } catch (e) {
       const sent = e instanceof NotSent ? undefined : hash;
-      // Closing the passkey prompt is a decision, not a failure.
-      end = (e as Error).message === DISMISSED && !completed.length ? { status: "idle" } : { status: "error", message: revertMessage(e), ...(sent ? { hash: sent } : {}), ...(step ? { step, phase } : {}), ...(completed.length ? { completed } : {}) };
+      // Closing the confirmation or the passkey prompt is a decision, not a failure.
+      end = [DECLINED, DISMISSED].includes((e as Error).message) && !completed.length ? { status: "idle" } : { status: "error", message: revertMessage(e), ...(sent ? { hash: sent } : {}), ...(step ? { step, phase } : {}), ...(completed.length ? { completed } : {}) };
     } finally {
       unlock?.();
       running.current = false;

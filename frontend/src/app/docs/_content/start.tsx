@@ -122,8 +122,8 @@ export const gettingStarted: DocGroup = {
         { id: "log-in", title: "1. Connect a wallet", body: <>
           <p>Select <strong>Connect wallet</strong> in the header and choose one:</p>
           <ul>
-            <li><strong>Passkey.</strong> Nothing to install and no seed phrase. Your face, fingerprint or device PIN creates a Stellar testnet account and confirms each transaction.</li>
-            <li><strong>Test wallet.</strong> Nothing to install. It creates a free testnet account in this browser and signs without prompts.</li>
+            <li><strong>Passkey.</strong> Nothing to install and no seed phrase. Your face, fingerprint or device PIN creates a Stellar testnet account. For each transaction the app shows what it does, and after you confirm, your device asks for the passkey.</li>
+            <li><strong>Test wallet.</strong> Nothing to install. It creates a free testnet account in this browser. The app shows each transaction and signs it only after you confirm.</li>
             <li><strong>Existing wallet.</strong> Pick it from the list and approve the connection request. Every transaction is confirmed in the wallet.</li>
           </ul>
           <p>Market data is available without a wallet. You only need one to sign transactions.</p>
@@ -156,8 +156,8 @@ export const gettingStarted: DocGroup = {
           <Table rows={[
             ["Type", "Where the key is", "Notes"],
             ["Your own wallet", "In the wallet", "Every transaction is confirmed in the wallet"],
-            ["Passkey", "In your device or password manager", "Test network only; every transaction is confirmed with your face, fingerprint or PIN"],
-            ["Test wallet", "Unencrypted in this browser", "Test network only; signs without prompts; for trying the app"],
+            ["Passkey", "In your device or password manager", "Test network only; every transaction is confirmed in a popup, then with your face, fingerprint or PIN"],
+            ["Test wallet", "Unencrypted in this browser", "Test network only; every transaction is confirmed in a popup; for trying the app"],
           ]} />
         </> },
         { id: "passkeys", title: "Passkey accounts", body: <>

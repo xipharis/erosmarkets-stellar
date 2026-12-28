@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { passkeyPrompts, wasDismissed, type Choice, type Request } from "@/lib/stellar/passkey/prompts";
 import { shortAddr } from "@/lib/units";
 import { Button } from "./ui";
 
-function Frame({ title, locked = false, onClose, children }: { title: string; locked?: boolean; onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function Frame({ title, locked = false, onClose, children }: { title: string; locked?: boolean; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null), titleId = useId();
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} aria-labelledby="passkey-dialog-title" onCancel={(e) => { e.preventDefault(); if (!locked) onClose(); }}
+  return <dialog ref={dialog} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); if (!locked) onClose(); }}
     className="ui-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(440px,calc(100vw-2rem))] overflow-y-auto border border-line-strong bg-ground p-0 text-fg backdrop:bg-ink/40">
     <div className="label flex h-10 items-center justify-between pl-4 text-fg-3 shadow-[inset_0_-1px_0_var(--color-line-strong)]">
-      <h2 id="passkey-dialog-title">{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       <button onClick={onClose} disabled={locked} className="flex h-10 w-10 items-center justify-center hover:bg-hover hover:text-fg disabled:opacity-40" aria-label="Close">
         <X size={15} aria-hidden />
       </button>

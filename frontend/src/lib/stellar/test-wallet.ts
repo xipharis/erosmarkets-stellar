@@ -1,6 +1,7 @@
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { ModuleInterface } from "@creit-tech/stellar-wallets-kit/types";
 import { FRIENDBOT_URL, NETWORK_PASSPHRASE } from "./network";
+import { confirmed, signingPrompts, type ConfirmSigning } from "./signing-prompt";
 
 export const TEST_WALLET_ID = "eros-test-wallet";
 const STORAGE_KEY = "eros:testnet-wallet:v1";
@@ -17,7 +18,8 @@ async function friendbot(address: string) {
 
 /**
  * A throwaway account kept in this browser, so the app can be tried without installing a wallet. The key is stored
- * unencrypted: it refuses to sign for any network except testnet, where nothing has value.
+ * unencrypted: it refuses to sign for any network except testnet, where nothing has value. Every signature needs the
+ * user's yes first.
  */
 export class TestWalletModule implements ModuleInterface {
   moduleType = "HOT_WALLET" as ModuleInterface["moduleType"];
@@ -26,7 +28,7 @@ export class TestWalletModule implements ModuleInterface {
   productUrl = "https://developers.stellar.org/docs/networks#friendbot";
   productIcon = ICON;
 
-  constructor(private readonly store: () => Store = () => window.localStorage, private readonly fund: Fund = friendbot) {}
+  constructor(private readonly store: () => Store = () => window.localStorage, private readonly fund: Fund = friendbot, private readonly confirm: ConfirmSigning = signingPrompts.ask) {}
 
   async isAvailable() { return true; }
 
@@ -49,6 +51,7 @@ export class TestWalletModule implements ModuleInterface {
     if (opts?.networkPassphrase !== NETWORK_PASSPHRASE) throw new Error("The test wallet only signs for Stellar testnet.");
     const key = this.saved();
     if (!key || (opts.address && opts.address !== key.publicKey())) throw new Error("This account is not in the test wallet. Connect again.");
+    await confirmed(xdr, key.publicKey(), this.confirm);
     const tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
     tx.sign(key);
     return { signedTxXdr: tx.toXDR(), signerAddress: key.publicKey() };

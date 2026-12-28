@@ -10,6 +10,8 @@ import { withDiscovery } from "../src/lib/stellar/passkey/discovery";
 import { FeePayer } from "../src/lib/stellar/passkey/fee-payer";
 import { DISMISSED } from "../src/lib/stellar/passkey/prompts";
 import { PasskeyModule } from "../src/lib/stellar/passkey/wallet";
+import { DECLINED } from "../src/lib/stellar/signing-prompt";
+import type { Review } from "../src/lib/stellar/signing-review";
 import { assertSignedTransaction } from "../src/lib/stellar/signed-transaction";
 
 const LEDGER = 1_000, id = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
@@ -112,7 +114,7 @@ test("a closed prompt can be opened again, and cancelling sends nothing", async 
   let asked = 0, retries = 0, again = true;
   const accounts = { saved: async () => [], open: async (a: string) => a, find: async () => owner, create: async () => owner,
     authorize: async (_: string, e: Entry) => { if (asked++ === 0) throw closed(); return sign(e); } };
-  const wallet = new PasskeyModule(async () => accounts, { connect: async () => undefined, retry: async () => { retries++; return again; } }, fees);
+  const wallet = new PasskeyModule(async () => accounts, { connect: async () => undefined, retry: async () => { retries++; return again; } }, fees, async () => true);
   const xdr = build([entry()], { source }).toXDR(), opts = { networkPassphrase: Networks.TESTNET as string, address: owner };
   // The fake network refuses the call, so a failure here is proof that the signed action got as far as the second simulation.
   await assert.rejects(wallet.signTransaction(xdr, opts), /Contract error 1/);
@@ -123,6 +125,24 @@ test("a closed prompt can be opened again, and cancelling sends nothing", async 
   await assert.rejects(wallet.getAddress(), { message: DISMISSED });
   await assert.rejects(wallet.signTransaction(xdr, { ...opts, networkPassphrase: Networks.PUBLIC }), /only sign for Stellar testnet/);
   await assert.rejects(wallet.signTransaction(xdr, { ...opts, address: payer.publicKey() }), /Connect a passkey account/);
+});
+
+test("the popup comes before the passkey, also for what only the fee account signs", async (t) => {
+  const simulated = network(t), { store } = memory(), fees = new FeePayer(store, async () => {}, async () => 9_000n * 10_000_000n), source = await fees.ready();
+  const order: string[] = [], shown: Review[] = [];
+  let yes = false;
+  const accounts = { saved: async () => [], open: async (a: string) => a, find: async () => owner, create: async () => owner, authorize: async (_: string, e: Entry) => { order.push("passkey"); return sign(e); } };
+  const wallet = new PasskeyModule(async () => accounts, { connect: async () => undefined, retry: async () => false }, fees, async (what) => { order.push("popup"); shown.push(what); return yes; });
+  const opts = { networkPassphrase: Networks.TESTNET as string, address: owner }, action = build([entry()], { source }).toXDR();
+  const purchase = new TransactionBuilder(new Account(source, "7"), { fee: "100", networkPassphrase: Networks.TESTNET }).addOperation(Operation.bumpSequence({ bumpTo: "9" })).setTimeout(0).build().toXDR();
+  for (const xdr of [action, purchase]) await assert.rejects(wallet.signTransaction(xdr, opts), { message: DECLINED });
+  assert.deepEqual([order, simulated.length], [["popup", "popup"], 0]);
+  assert.deepEqual(shown.map((r) => r.passkey), [true, false]);
+  yes = true; order.length = 0;
+  await assert.rejects(wallet.signTransaction(action, opts), /Contract error 1/); // Signed: only the fake network's second simulation refuses it.
+  assert.deepEqual(order, ["popup", "passkey"]);
+  assertSignedTransaction(purchase, (await wallet.signTransaction(purchase, opts)).signedTxXdr, source);
+  assert.deepEqual(order, ["popup", "passkey", "popup"]);
 });
 
 test("a passkey from another device is found through the network, and a failed lookup is not an answer", async (t) => {
