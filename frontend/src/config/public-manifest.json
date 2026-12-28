@@ -45,6 +45,9 @@
     "symbol": "USDC",
     "decimals": 6
   },
+  "bots": [
+    "GBLC76XDHWDA6CUUMK2XOFLBRTQVML5YEKYEDTPGGWOIMT7J6Z7YY3UV"
+  ],
   "markets": [
     {
       "slug": "dummy-yes",

@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import type { Address } from "@/lib/hex";
 import { explorerTx } from "@/config/chain";
-import { deployment, type MarketManifest } from "@/config/deployment";
+import { botWallets, deployment, type MarketManifest } from "@/config/deployment";
+import { isBotTrade, withoutBots } from "@/lib/bot-trades";
 import { nativeBinding } from "@/config/native";
 import { useNative } from "@/lib/stellar/native";
 import { usePriceSeries } from "@/lib/price-history";
@@ -54,7 +55,7 @@ export function SpotHeader({ manifest, s, trades, now }: { manifest: MarketManif
   const b = nativeBinding(manifest.engine)!;
   const native = useNative(manifest.engine, undefined, s?.block);
   const last = trades?.filter((t) => t.outcome === "yes").at(-1);
-  const volume = trades?.reduce((sum, t) => sum + BigInt(t.lots), 0n);
+  const volume = trades && withoutBots(trades, botWallets).reduce((sum, t) => sum + BigInt(t.lots), 0n);
   const quote = (o: Outcome) => s ? `${s.books[o].bids[0] ? tickToPrice(s.books[o].bids[0].tick) : "—"} / ${s.books[o].asks[0] ? tickToPrice(s.books[o].asks[0].tick) : "—"}` : "…";
   return <div className="flex min-h-16 flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
     <div className="flex min-w-0 flex-[1_1_16rem] flex-col items-start gap-1.5">
@@ -112,7 +113,7 @@ function AxisTradesList({ trades, outcome, isError }: { trades?: SpotTrade[]; ou
     <div className="min-h-0 flex-1 overflow-auto">
       {isError ? <p className="p-3 text-xs text-ask">Trades unavailable.</p> : !list ? <p className="p-3 text-xs text-fg-3">Loading…</p> : list.length === 0 ? <p className="p-3 text-xs text-fg-3">No trades in the last 24h.</p>
         : list.map((t) => <a key={`${t.block}-${t.logIndex}`} href={explorerTx(t.txHash)} target="_blank" rel="noreferrer" className="grid grid-cols-3 px-3 py-1 text-xs tnum hover:bg-hover">
-          <span className={t.takerBuy ? "text-bid" : "text-ask"}>{tickToPrice(t.tick)}</span><span className="text-right text-fg">{lotsText(BigInt(t.lots))}</span>
+          <span className={t.takerBuy ? "text-bid" : "text-ask"}>{tickToPrice(t.tick)}{isBotTrade(t, botWallets) && <span className="ml-1.5 text-2xs text-fg-3" title="Trade by our automated testnet bot">bot</span>}</span><span className="text-right text-fg">{lotsText(BigInt(t.lots))}</span>
           <span className="text-right text-fg-3">{new Date(t.timestamp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></a>)}
     </div>
   </section>;
@@ -328,7 +329,7 @@ export function SpotWorkspace({ manifest, halted, spot, trades, live }: { manife
     .sort((x, y) => x.t - y.t) : [], [b.spotOnly, trades.data]);
   const index = b.spotOnly ? fills : live.index;
   // 24h traded value in collateral: one lot at tick p costs p atoms.
-  const volume = useMemo(() => trades.data ? `${atomsToUsdc((trades.data.trades).reduce((sum, t) => sum + BigInt(t.lots) * BigInt(t.tick), 0n))} ${deployment.risk.collateralSymbol}` : undefined, [trades.data]);
+  const volume = useMemo(() => trades.data ? `${atomsToUsdc(withoutBots(trades.data.trades, botWallets).reduce((sum, t) => sum + BigInt(t.lots) * BigInt(t.tick), 0n))} ${deployment.risk.collateralSymbol}` : undefined, [trades.data]);
   return <div className={cx(styles.workspace, styles.spot)}>
     <div className={styles.chart}>
       <OutcomeChart yes={index} yesLabel={b.yesSymbol} noLabel={b.noSymbol} volume={volume} warming={!halted} emptyTitle="Waiting for price"

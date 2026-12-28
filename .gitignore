@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.keys.json
+*.key
 secrets*
 
 # Build output, logs and evidence snapshots

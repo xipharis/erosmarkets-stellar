@@ -7,6 +7,8 @@ import manifest from "./public-manifest.json";
 if (manifest.network !== "testnet" || manifest.passphrase !== NETWORK_PASSPHRASE) throw new Error("Verified Stellar testnet deployment required.");
 export const contracts = manifest.contracts;
 export const axisContract: string = manifest.axis;
+/** Wallets of our own automated traders. Their trades are labelled, and do not count as volume. */
+export const botWallets: ReadonlySet<string> = new Set(manifest.bots as string[]);
 const addr = (a: string) => a as Address;
 
 export const publicManifest = { ...manifest, networkId: NETWORK_ID };

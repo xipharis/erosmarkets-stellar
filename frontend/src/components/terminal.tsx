@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useHead, useLadder, useMarket, useTradingSnapshot } from "@/lib/stellar/reads";
 import { usePriceSeries } from "@/lib/price-history";
 import { wakeProgress } from "@/lib/wake-progress";
-import type { MarketManifest } from "@/config/deployment";
+import { botWallets, type MarketManifest } from "@/config/deployment";
 import { wadToUnit } from "@/lib/units";
 import { PriceAxis } from "./price-axis";
 import { OrderBook, type BookPriceIntent } from "./order-book";
@@ -109,6 +109,7 @@ export function Terminal({ manifest }: { manifest: MarketManifest }) {
     </div>
     <ResolutionBanner manifest={manifest} m={md} onOpen={openResolution} />
     {native && !spotOnly && <VenueBar s={spot.data} engine={manifest.engine} venue={venue} onChange={setVenue} />}
+    {botWallets.size > 0 && !manifest.archived && !md?.halted && <p className="border-x border-b border-line px-3 py-1.5 text-2xs text-fg-3">Testnet prices include automated trading by Eros. Its trades are marked &ldquo;bot&rdquo; and are not counted in volume.</p>}
     {!spotView && manifest.archived && !md?.halted && <p role="status" className="border-x border-b border-line px-3 py-2 text-xs text-fg-2">Archived market. New positions are disabled; existing positions and funds remain accessible.</p>}
     {!spotView && (readUnavailable || ladder.isError) && <p role="alert" className="flex flex-wrap items-center gap-2 border-x border-b border-line px-3 py-2 text-xs text-signal-text">Connection interrupted. Refresh before trading.<button className="underline" onClick={() => { void head.refetch(); void market.refetch(); void snapshot.refetch(); void ladder.refetch(); }}>Retry</button></p>}
 

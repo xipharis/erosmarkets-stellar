@@ -1,0 +1,10 @@
+{
+ "btc-50k-jan22": {
+  "anchor": { "kind": "kraken", "pair": "XXBTZUSD" },
+  "maxClaims": 500, "wander": 25, "swing": [6, 16], "glidePerHour": 8, "minGap": 14, "tradeClaims": [10, 25], "waitSecs": [420, 600], "dailyUsdc": 8000
+ },
+ "us-cpi-dec-2026": {
+  "anchor": { "kind": "manual", "chance": 0.54 },
+  "maxClaims": 500, "wander": 25, "swing": [6, 16], "glidePerHour": 12, "minGap": 14, "tradeClaims": [10, 25], "waitSecs": [420, 600], "dailyUsdc": 8000
+ }
+}

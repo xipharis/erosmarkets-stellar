@@ -17,6 +17,7 @@ const manifest = {
   contracts: Object.fromEntries((Object.keys(CLIENTS) as ContractName[]).map((n) => [n, { address: at(n), wasm: d.steps[`wasm:${n}`]!.hash as string }])),
   axis: AXIS_TESTNET,
   collateral: { address: USDC_CONTRACT, symbol: 'USDC', decimals: 6 },
+  bots: d.bots ?? [],
   markets: await Promise.all(listed.map(async ([slug, m]) => {
     const id = { market_id: new Uint8Array(Buffer.from(m.id as string, 'hex')) }
     const [market, vault] = await Promise.all([read(oracle.market(id)), read(native.vault(id))])

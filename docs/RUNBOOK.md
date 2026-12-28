@@ -8,6 +8,7 @@ Use Stellar testnet for every step. A new deployment first needs `stellar/script
 | List a market from `ops/markets/<slug>.json` | `npx tsx ops/list.ts <slug>` |
 | Give the app the new addresses | `npx tsx ops/manifest.ts` |
 | Run prices, market maker, upkeep and the oracle | `npx tsx ops/operator.ts` |
+| Automated test trades that move the prices | [TRADING_BOT.md](TRADING_BOT.md) |
 | Explain a failed transaction | `npx tsx ops/why.ts <hash>` |
 | Rehearse trades, disputes and claims (dummy markets only) | `npx tsx ops/rehearse.ts <slug> ...` |
 

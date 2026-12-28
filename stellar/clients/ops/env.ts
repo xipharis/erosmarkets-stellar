@@ -50,7 +50,7 @@ export function keys(): Record<Role, Keypair> {
 }
 
 export type Step = { tx: string[]; at: string; [k: string]: unknown }
-export type Deployment = { network: 'testnet'; roles: Record<string, string>; steps: Record<string, Step>; markets: Record<string, Record<string, unknown>>; replaced?: unknown[] }
+export type Deployment = { network: 'testnet'; roles: Record<string, string>; steps: Record<string, Step>; markets: Record<string, Record<string, unknown>>; replaced?: unknown[]; bots?: string[] }
 export function record(): Deployment {
   return existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : { network: 'testnet', roles: {}, steps: {}, markets: {} }
 }
